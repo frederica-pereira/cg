@@ -76,15 +76,7 @@ export class MyScene extends CGFscene {
     // Apply transformations corresponding to the camera position relative to the origin
     this.applyViewMatrix();
 
-    // Draw axis
-    if (this.displayAxis) this.axis.display();
-    if (this.displayTriangle) this.triangle.display();
-    if (this.displayDiamond) this.diamond.display();
-    if (this.displayParallelogram) this.parallelogram.display();
-    if (this.displayTriangleSmall) this.triangleSmall.display();
-    if (this.displayTriangleBig) this.triangleBig.display();
-
-    this.setDefaultAppearance();
+    
 
     var sca = [
       this.scaleFactor,
@@ -106,6 +98,16 @@ export class MyScene extends CGFscene {
     ];
 
     this.multMatrix(sca);
+
+    // Draw axis
+    if (this.displayAxis) this.axis.display();
+    if (this.displayTriangle) this.triangle.display();
+    if (this.displayDiamond) this.diamond.display();
+    if (this.displayParallelogram) this.parallelogram.display();
+    if (this.displayTriangleSmall) this.triangleSmall.display();
+    if (this.displayTriangleBig) this.triangleBig.display();
+
+    this.setDefaultAppearance();
 
     // ---- BEGIN Primitive drawing section
 
