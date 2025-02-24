@@ -76,15 +76,19 @@ export class MyScene extends CGFscene {
     // Apply transformations corresponding to the camera position relative to the origin
     this.applyViewMatrix();
 
-    
+    if (this.displayAxis) this.axis.display();
+
     this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
 
-    this.multMatrix(sca);
+    if (this.displayDiamond) {
+      this.pushMatrix();
+      this.rotate(Math.PI/4, 0, 0, 1);  
+      this.translate(1, -2, 0);  
+      this.diamond.display();
+      this.popMatrix();
+    }
 
-    // Draw axis
-    if (this.displayAxis) this.axis.display();
     if (this.displayTriangle) this.triangle.display();
-    if (this.displayDiamond) this.diamond.display();
     if (this.displayParallelogram) this.parallelogram.display();
     if (this.displayTriangleSmall) this.triangleSmall.display();
     if (this.displayTriangleBig) this.triangleBig.display();
