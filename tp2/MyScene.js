@@ -88,9 +88,29 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
 
-    if (this.displayTriangle) this.triangle.display();
-    if (this.displayParallelogram) this.parallelogram.display();
-    if (this.displayTriangleSmall) this.triangleSmall.display();
+    if (this.displayTriangleSmall) {
+      this.pushMatrix();
+      this.rotate(3*Math.PI/4, 0, 0, 1);
+      this.translate(-1, 0, 0);
+      this.triangleSmall.display();
+      this.popMatrix();
+    }
+
+    if (this.displayTriangle) {
+      this.pushMatrix();
+      this.translate(1.415, 0, 0);
+      this.rotate(-Math.PI/4, 0, 0, 1);
+      this.triangle.display();
+      this.popMatrix();
+    }
+
+    if (this.displayParallelogram){
+      this.pushMatrix();  
+      this.scale(0, -1, 0) //INVERTER O PARALELOGRAMO NO EIXO DOS Y (TROVCAR ARESTAS)
+      this.parallelogram.display();
+      this.popMatrix();
+    }
+
     if (this.displayTriangleBig) this.triangleBig.display();
 
     this.setDefaultAppearance();
