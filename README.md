@@ -1,10 +1,10 @@
 # CG 2024/2025
 
-## Group T0xG0y
+## Group T5G12
 | Name             | Number    | E-Mail             |
 | ---------------- | --------- | ------------------ |
-| John Doe         | 201901010 | ...                |
-| Jane Doe         | 201901011 | ...                |
+| Miguel Sousa     | 202207986 | ...                |
+| Ana Frederica Pereira         | 202108167 | ...                |
 
 ----
 
