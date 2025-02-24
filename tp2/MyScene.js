@@ -96,6 +96,14 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
 
+    if (this.displayTriangleSmall) {
+      this.pushMatrix();
+      this.translate(-2.1, -0.7, 0);
+      this.rotate(-3*Math.PI/4, 0, 0, 1);
+      this.triangleSmall.display();
+      this.popMatrix();
+    }
+
     if (this.displayTriangle) {
       this.pushMatrix();
       this.translate(1.415, 0, 0);
@@ -106,12 +114,29 @@ export class MyScene extends CGFscene {
 
     if (this.displayParallelogram){
       this.pushMatrix();  
-      this.scale(0, -1, 0) //INVERTER O PARALELOGRAMO NO EIXO DOS Y (TROVCAR ARESTAS)
+      this.translate(-1.4, 0, 0);
+      this.rotate(Math.PI/4, 0, 0, 1);
+      this.scale(1, -1, 1);  
       this.parallelogram.display();
       this.popMatrix();
     }
 
-    if (this.displayTriangleBig) this.triangleBig.display();
+    if (this.displayTriangleBig) {
+      this.pushMatrix();  
+      this.translate(-1.4, 0, 0);
+      this.rotate(Math.PI/4, 0, 0, 1);
+      this.triangleBig.display();
+      this.popMatrix();
+    }
+
+    if (this.displayTriangleBig) {
+      this.pushMatrix();  
+      this.rotate(Math.PI, 0, 0, 1);
+      this.scale(1, -1, 1);  
+      this.translate(0.7, 1.42, 0)
+      this.triangleBig.display();
+      this.popMatrix();
+    }
 
     this.setDefaultAppearance();
 
