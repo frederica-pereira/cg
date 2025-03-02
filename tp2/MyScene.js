@@ -6,6 +6,7 @@ import { MyTriangleBig } from "./MyTriangleBig.js";
 import { MyTriangleSmall } from "./MyTriangleSmall.js";
 import { MyTangram } from "./MyTangram.js";
 import { MyUnitCube } from "./MyUnitCube.js";
+import { MyUnitCubeQuad } from "./MyUnitCubeQuad.js";
 
 /**
  * MyScene
@@ -38,6 +39,7 @@ export class MyScene extends CGFscene {
     this.triangleSmall = new MyTriangleSmall(this);
     this.tangram = new MyTangram(this);
     this.unitCube = new MyUnitCube(this);
+    this.unitCubeQuad = new MyUnitCubeQuad(this);
 
     //Objects connected to MyInterface
     this.displayAxis = true;
@@ -48,6 +50,7 @@ export class MyScene extends CGFscene {
     this.displayTriangleSmall = true;
     this.displayTangram = true;
     this.displayCube = true;
+    this.useQuadCube = true;
     this.scaleFactor = 1;
   }
   initLights() {
@@ -95,22 +98,37 @@ export class MyScene extends CGFscene {
     // Translate to position the upper left corner at the origin
     this.translate(3.5, -3.5, 0);
     
-    // Display the cube
-    if (this.displayCube) {
-      this.pushMatrix();
+// Display the cubes
+if (this.displayCube || this.useQuadCube) {  // Display if either cube is selected
+  this.pushMatrix();
 
-      this.setDiffuse(1, 1, 1, 1.0);
-      
-      // Scale the cube to match the size of the tangram
-      this.scale(7, 7, 0.3);
-      
-      // Position the cube below the tangram
-      this.translate(0, 0, -0.6);
-      
-      this.unitCube.display();
-      this.popMatrix();
-    }
+  this.setDefaultAppearance(); 
+  this.setDiffuse(1, 1, 1, 1.0);
+  
+  // Scale the cube to match the size of the tangram
+  this.scale(7, 7, 0.3);
+  
+  // Position the cube below the tangram
+  this.translate(0, 0, -0.6);
+  
+  // Choose which cube implementation to display
+  if (this.displayCube && !this.useQuadCube) {
+  
+    this.unitCube.display();
+  } 
+  else if (!this.displayCube && this.useQuadCube) {
     
+    this.unitCubeQuad.display();
+  }
+  else if (this.displayCube && this.useQuadCube) {
+    // Display both cubes
+    this.unitCube.display();
+    this.unitCubeQuad.display();
+  }
+  
+  this.popMatrix();
+}
+
     // Display the Tangram
     if (this.displayTangram) {
       this.tangram.display();
