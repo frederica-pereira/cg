@@ -23,8 +23,10 @@ export class MyTangram extends CGFobject {
     }
 
     display() {
+
         // Diamond
         this.scene.pushMatrix();
+        this.scene.setDiffuse(0, 1, 0, 1);
         this.scene.rotate(Math.PI/4, 0, 0, 1);  
         this.scene.translate(1, -2, 0);  
         this.diamond.display();
@@ -32,6 +34,7 @@ export class MyTangram extends CGFobject {
 
         // First small triangle
         this.scene.pushMatrix();
+        this.scene.setDiffuse(0.8, 0, 1, 1);
         this.scene.rotate(3*Math.PI/4, 0, 0, 1);
         this.scene.translate(-1, 0, 0);
         this.triangleSmall.display();
@@ -39,6 +42,7 @@ export class MyTangram extends CGFobject {
 
         // Second small triangle
         this.scene.pushMatrix();
+        this.scene.setDiffuse(1, 0, 0, 1);
         this.scene.translate(-2.1, -0.7, 0);
         this.scene.rotate(-3*Math.PI/4, 0, 0, 1);
         this.triangleSmall.display();
@@ -46,6 +50,7 @@ export class MyTangram extends CGFobject {
 
         // Regular triangle
         this.scene.pushMatrix();
+        this.scene.setDiffuse(1, 0.41, 0.7, 1);
         this.scene.translate(1.415, 0, 0);
         this.scene.rotate(-Math.PI/4, 0, 0, 1);
         this.triangle.display();
@@ -53,6 +58,7 @@ export class MyTangram extends CGFobject {
 
         // Parallelogram
         this.scene.pushMatrix();  
+        this.scene.setDiffuse(1, 1, 0, 1);
         this.scene.translate(-1.4, 0, 0);
         this.scene.rotate(Math.PI/4, 0, 0, 1);
         this.scene.scale(1, -1, 1);  
@@ -61,6 +67,7 @@ export class MyTangram extends CGFobject {
 
         // First big triangle
         this.scene.pushMatrix();  
+        this.scene.setDiffuse(1, 0.6, 0, 1);
         this.scene.translate(-1.4, 0, 0);
         this.scene.rotate(Math.PI/4, 0, 0, 1);
         this.triangleBig.display();
@@ -68,6 +75,7 @@ export class MyTangram extends CGFobject {
 
         // Second big triangle
         this.scene.pushMatrix();  
+        this.scene.setDiffuse(0, 0.5, 1, 1);
         this.scene.rotate(Math.PI, 0, 0, 1);
         this.scene.scale(1, -1, 1);  
         this.scene.translate(0.7, 1.42, 0);

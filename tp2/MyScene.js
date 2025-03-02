@@ -5,6 +5,7 @@ import { MyTriangle } from "./MyTriangle.js";
 import { MyTriangleBig } from "./MyTriangleBig.js";
 import { MyTriangleSmall } from "./MyTriangleSmall.js";
 import { MyTangram } from "./MyTangram.js";
+import { MyUnitCube } from "./MyUnitCube.js";
 
 /**
  * MyScene
@@ -36,6 +37,7 @@ export class MyScene extends CGFscene {
     this.triangleBig = new MyTriangleBig(this);
     this.triangleSmall = new MyTriangleSmall(this);
     this.tangram = new MyTangram(this);
+    this.unitCube = new MyUnitCube(this);
 
     //Objects connected to MyInterface
     this.displayAxis = true;
@@ -45,6 +47,7 @@ export class MyScene extends CGFscene {
     this.displayTriangleBig = true;
     this.displayTriangleSmall = true;
     this.displayTangram = true;
+    this.displayCube = true;
     this.scaleFactor = 1;
   }
   initLights() {
@@ -83,9 +86,37 @@ export class MyScene extends CGFscene {
 
     this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
 
+    // Start transformations for both cube and tangram
+    this.pushMatrix();
+  
+    // Rotate to make it parallel to XZ plane
+    this.rotate(-Math.PI/2, 1, 0, 0);
+    
+    // Translate to position the upper left corner at the origin
+    this.translate(3.5, -3.5, 0);
+    
+    // Display the cube
+    if (this.displayCube) {
+      this.pushMatrix();
+
+      this.setDiffuse(1, 1, 1, 1.0);
+      
+      // Scale the cube to match the size of the tangram
+      this.scale(7, 7, 0.3);
+      
+      // Position the cube below the tangram
+      this.translate(0, 0, -0.6);
+      
+      this.unitCube.display();
+      this.popMatrix();
+    }
+    
+    // Display the Tangram
     if (this.displayTangram) {
       this.tangram.display();
     }
+    
+    this.popMatrix();
     
     this.setDefaultAppearance();
 
