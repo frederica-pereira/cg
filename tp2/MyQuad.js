@@ -26,6 +26,17 @@ export class MyQuad extends CGFobject {
             2, 3, 0   // Second triangle
         ];
 
+        this.normals = [
+            0, 0, 1,
+            0, 0, 1,
+            0, 0, 1,
+            0, 0, 1,
+            0, 0, -1,
+            0, 0, -1,
+            0, 0, -1,
+            0, 0, -1
+        ];
+        
         // Set the primitive type to triangles
         this.primitiveType = this.scene.gl.TRIANGLES;
         this.initGLBuffers();
