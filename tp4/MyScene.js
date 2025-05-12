@@ -69,6 +69,8 @@ export class MyScene extends CGFscene {
         this.selectedTexture = -1;        
         this.wrapS = 0;
         this.wrapT = 0;
+        this.displayQuad = true;
+
 
         this.textures = [this.texture1, this.texture2, this.texture3];
         this.texCoords = [0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0];
@@ -146,8 +148,9 @@ export class MyScene extends CGFscene {
         // Uncomment next line for NEAREST when magnifying, or 
         // add a checkbox in the GUI to alternate in real time
         
-        this.objects[this.selectedObject].display();
-
+        if (this.displayQuad || this.selectedObject !== 0)
+            this.objects[this.selectedObject].display();
+        
         // ---- END Primitive drawing section
     }
 }
