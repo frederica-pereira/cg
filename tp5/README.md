@@ -7,4 +7,5 @@
 ![tp5-2](screenshots/cg-t05g12-tp5-2.png)
 
 ### TP5-3
+scaleFactor controls velocity of animation (5-10 factor is recomended)
 ![tp5-3](screenshots/cg-t05g12-tp5-3.png)
