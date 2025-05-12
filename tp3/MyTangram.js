@@ -79,7 +79,7 @@ export class MyTangram extends CGFobject {
     display() {
         // Diamond
         this.scene.pushMatrix();
-        this.materialGreen.apply();
+        this.scene.customMaterial.apply();
         this.scene.rotate(Math.PI/4, 0, 0, 1);  
         this.scene.translate(1, -2, 0);  
         this.diamond.display();
@@ -135,4 +135,21 @@ export class MyTangram extends CGFobject {
         this.triangleBig.display();
         this.scene.popMatrix();
     }
+    
+    enableNormalViz() {
+        this.diamond.enableNormalViz();
+        this.triangle.enableNormalViz();
+        this.parallelogram.enableNormalViz();
+        this.triangleBig.enableNormalViz();
+        this.triangleSmall.enableNormalViz();
+    }
+
+    disableNormalViz() {
+        this.diamond.disableNormalViz();
+        this.triangle.disableNormalViz();
+        this.parallelogram.disableNormalViz();
+        this.triangleBig.disableNormalViz();
+        this.triangleSmall.disableNormalViz();
+    }
+
 }
