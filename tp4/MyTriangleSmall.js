@@ -1,57 +1,55 @@
-import {CGFobject} from '../lib/CGF.js';
+import { CGFobject } from '../lib/CGF.js';
+
 /**
- * MyTriangleSmall
+ * MyObject
+ * @param gl {WebGLRenderingContext}
  * @constructor
- * @param scene - Reference to MyScene object
  */
 export class MyTriangleSmall extends CGFobject {
-	constructor(scene, texCoords) {
-		super(scene);
-		this.texCoords = texCoords;
-		this.initBuffers();
-        this.initNormalVizBuffers();
-	}
-	
-	initBuffers() {
-		this.vertices = [
-			-1, 0, 0,	//0
-			1, 0, 0,	//1
-			0, 1, 0,	//2
-			
-			-1, 0, 0,	//0 3
-			1, 0, 0,	//1 4
-			0, 1, 0		//2 5
-		];
+    constructor(scene) {
+        super(scene);
+        this.initBuffers();
+    }
 
-		//Counter-clockwise reference of vertices
-		this.indices = [
-			0, 1, 2,
-			3, 5, 4
-		];
+    initBuffers() {
+        this.vertices = [
+                -1, 0, 0,
+                0, 1, 0,
+                1, 0, 0
+                ];
 
-		this.normals = [
-			0, 0, 1,
-			0, 0, 1,
-			0, 0, 1,
-			0, 0, -1,
-			0, 0, -1,
-			0, 0, -1
-		];
+        this.indices = [
+                0, 1, 2,
+                2,1,0
+            ];
 
-		// Check if custom texture coordinates were provided
-		if (!this.texCoords) {
-			this.texCoords = [
-				0, 0,    // for vertex 0
-				1, 0,    // for vertex 1
-				0.5, 0.5,// for vertex 2
-				0, 0,    // for vertex 3
-				1, 0,    // for vertex 4
-				0.5, 0.5 // for vertex 5
-			];
-		}
+        this.normals = [
+                0, 0, 1,
+                0, 0, 1,
+                0, 0, 1,
+                0, 0, -1,
+                0, 0, -1,
+                0, 0, -1
+            ];
 
-		this.primitiveType = this.scene.gl.TRIANGLES;
-		this.initGLBuffers();
+        // Texture coordinates for small triangle
+        this.texCoords = [
+            0.25, 0.25,  // left vertex (0)
+            0.5, 0.0,    // top vertex (1)
+            0.75, 0.25   // right vertex (2)
+        ];
+            
+        this.primitiveType=this.scene.gl.TRIANGLES;
+        this.initGLBuffers();
+    }
+
+    /**
+	 * @method updateTexCoords
+	 * Updates the list of texture coordinates
+	 * @param {Array} coords - Array of texture coordinates
+	 */
+	updateTexCoords(coords) {
+		this.texCoords = [...coords];
+		this.updateTexCoordsGLBuffers();
 	}
 }
-

@@ -22,9 +22,10 @@ export class MyInterface extends CGFinterface {
         //Checkbox element in GUI
         this.gui.add(this.scene, 'displayAxis').name('Display Axis');
 
-        this.gui.add(this.scene, 'selectedObject', this.scene.objectIDs).name('Selected Object');
-
-        this.gui.add(this.scene, 'selectedMaterial', this.scene.materialIDs).name('Selected Material');
+        //Checkbox nuevas - matching your friend's structure
+        this.gui.add(this.scene, 'displayCube').name('Display Cube');
+        this.gui.add(this.scene, 'displayQuad').name('Display Quad');
+        this.gui.add(this.scene, 'displayTangram').name('Display Tangram');
 
         //Dropdown for textures
         this.gui.add(this.scene, 'selectedTexture', this.scene.textureIds).name('Selected Texture').onChange(this.scene.updateAppliedTexture.bind(this.scene));
@@ -32,7 +33,7 @@ export class MyInterface extends CGFinterface {
         this.gui.add(this.scene, 'wrapS', this.scene.wrappingS).name('Wrap S').onChange(this.scene.updateTextureWrapping.bind(this.scene));
         this.gui.add(this.scene, 'wrapT', this.scene.wrappingT).name('Wrap T').onChange(this.scene.updateTextureWrapping.bind(this.scene));
 
-        //Groups for Texture coordinates per vertex (MyQuad)
+        //Groups for Texture coordinates per vertex (MyQuad) - matching your friend's order
         var f0 = this.gui.addFolder('Top Left Coords')
         f0.add(this.scene.texCoords, '4', -5.0, 5.0, 0.1).name('S Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
         f0.add(this.scene.texCoords, '5', -5.0, 5.0, 0.1).name('T Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);

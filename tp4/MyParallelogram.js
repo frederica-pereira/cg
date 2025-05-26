@@ -1,63 +1,61 @@
-import {CGFobject} from '../lib/CGF.js';
+import { CGFobject } from '../lib/CGF.js';
+
 /**
- * MyParallelogram
+ * MyObject
+ * @param gl {WebGLRenderingContext}
  * @constructor
- * @param scene - Reference to MyScene object
  */
 export class MyParallelogram extends CGFobject {
-	constructor(scene) {
-		super(scene);
-		this.initBuffers();
-        this.initNormalVizBuffers();
-	}
-	
-	initBuffers() {
-		this.vertices = [
-			0, 0, 0,	//0
-			2, 0, 0,	//1
-            1, 1, 0,	//2
-            3, 1, 0,	//3
-			0, 0, 0,	//0 4
-			2, 0, 0,	//1 5
-            1, 1, 0,	//2 6 
-            3, 1, 0,	//3 7
-		];
+    constructor(scene) {
+        super(scene);
+        this.initBuffers();
+    }
 
-		//Counter-clockwise reference of vertices
-		this.indices = [
-			0, 1, 2,
-			3, 2, 1,
-			4, 6, 5,
-			7, 5, 6
-		];
+    initBuffers() {
+        this.vertices = [
+                0, 0, 0,
+                1, 1, 0,
+                2, 0, 0,
+                3, 1, 0
+                ];
 
-		this.normals = [
-			0, 0, 1,
-			0, 0, 1,
-			0, 0, 1,
-			0, 0, 1,
-			0, 0, -1,
-			0, 0, -1,
-			0, 0, -1,
-			0, 0, -1
-		]
+        this.indices = [
+                0, 1, 2,
+                1, 3, 2,
+                0, 2, 1,
+                3, 1, 2
+            ];
 
-		this.texCoords = [
-			1, 1,
-			0.5, 1,
-			0.75, 0.75,
-			0.25, 0.75,
-			1, 1,
-			0.5, 1,
-			0.75, 0.75,
-			0.25, 0.75
-		];
+        this.normals = [
+                0, 0, 1,
+                0, 0, 1,
+                0, 0, 1,
+                0, 0, 1,
+                0, 0, -1,
+                0, 0, -1,
+                0, 0, -1,
+                0, 0, -1
+            ];
 
-		//The defined indices (and corresponding vertices)
-		//will be read in groups of three to draw triangles
-		this.primitiveType = this.scene.gl.TRIANGLES;
+        // Texture coordinates for parallelogram
+        this.texCoords = [
+            0.25, 1.0,   // bottom left (0)
+            0.5, 0.75,   // top left (1)
+            0.75, 1.0,   // bottom right (2)
+            1.0, 0.75    // top right (3)
+        ];
+            
+        this.primitiveType=this.scene.gl.TRIANGLES;
+        this.initGLBuffers();
+    }
 
-		this.initGLBuffers();
+    /**
+	 * @method updateTexCoords
+	 * Updates the list of texture coordinates
+	 * @param {Array} coords - Array of texture coordinates
+	 */
+	updateTexCoords(coords) {
+		this.texCoords = [...coords];
+		this.updateTexCoordsGLBuffers();
 	}
 }
-
