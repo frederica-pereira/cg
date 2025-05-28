@@ -1,5 +1,6 @@
-import { CGFscene, CGFcamera, CGFaxis } from "../lib/CGF.js";
+import { CGFscene, CGFcamera, CGFaxis, CGFtexture, CGFappearance } from "../lib/CGF.js";
 import { MyPlane } from "./MyPlane.js";
+import { MySphere } from "./objects/MySphere.js";
 
 /**
  * MyScene
@@ -15,8 +16,8 @@ export class MyScene extends CGFscene {
     this.initCameras();
     this.initLights();
 
-    //Background color
-    this.gl.clearColor(0, 0, 0, 1.0);
+    //Background color - back to black
+    this.gl.clearColor(0.0, 0.0, 0.0, 1.0);
 
     this.gl.clearDepth(100.0);
     this.gl.enable(this.gl.DEPTH_TEST);
@@ -30,12 +31,32 @@ export class MyScene extends CGFscene {
     //Initialize scene objects
     this.axis = new CGFaxis(this, 20, 1);
     this.plane = new MyPlane(this, 64);
+    this.sphere = new MySphere(this, 32, 16); 
+    
+    // Initialize texture and material for the sphere
+    this.earthTexture = new CGFtexture(this, "textures/earth.jpg");
+    this.sphereMaterial = new CGFappearance(this);
+    this.sphereMaterial.setTexture(this.earthTexture);
+    this.sphereMaterial.setTextureWrap('REPEAT', 'REPEAT');
+    this.sphereMaterial.setAmbient(0.6, 0.6, 0.6, 1.0); 
+    this.sphereMaterial.setDiffuse(1.0, 1.0, 1.0, 1.0); 
+    this.sphereMaterial.setSpecular(0.2, 0.2, 0.2, 1.0);
+    this.sphereMaterial.setShininess(10);
   }
   initLights() {
-    this.lights[0].setPosition(200, 200, 200, 1);
+    // Main light - brighter and closer
+    this.lights[0].setPosition(100, 100, 100, 1);
     this.lights[0].setDiffuse(1.0, 1.0, 1.0, 1.0);
+    this.lights[0].setAmbient(0.6, 0.6, 0.6, 1.0);
     this.lights[0].enable();
     this.lights[0].update();
+
+    // Add a second light from the opposite side for better illumination
+    this.lights[1].setPosition(-100, 100, -100, 1);
+    this.lights[1].setDiffuse(0.8, 0.8, 0.8, 1.0);
+    this.lights[1].setAmbient(0.4, 0.4, 0.4, 1.0);
+    this.lights[1].enable();
+    this.lights[1].update();
   }
   initCameras() {
     this.camera = new CGFcamera(
@@ -85,13 +106,16 @@ export class MyScene extends CGFscene {
     // Apply transformations corresponding to the camera position relative to the origin
     this.applyViewMatrix();
 
-    // Draw axis
+    // Draw axis with default material to show proper colors
+    this.setDefaultAppearance();
     this.axis.display();
 
-    this.setDefaultAppearance();
-
-    this.scale(400, 1, 400);
-    this.rotate(-Math.PI / 2, 1, 0, 0);
-    this.plane.display();
+    // Display only the sphere centered at origin with earth texture
+    this.pushMatrix();
+    // No translation - sphere is centered at (0,0,0)
+    this.scale(30, 30, 30); 
+    this.sphereMaterial.apply(); 
+    this.sphere.display();
+    this.popMatrix();
   }
 }
