@@ -2,6 +2,7 @@ import { CGFscene, CGFcamera, CGFaxis, CGFtexture, CGFappearance } from "../lib/
 import { MyPlane } from "./MyPlane.js";
 import { MySphere } from "./objects/MySphere.js";
 import { MyPanorama } from "./objects/MyPanorama.js";
+import { MyBuilding } from "./objects/MyBuilding.js";
 
 /**
  * MyScene
@@ -10,6 +11,9 @@ import { MyPanorama } from "./objects/MyPanorama.js";
 export class MyScene extends CGFscene {
   constructor() {
     super();
+    // Aumentar velocidades para serem mais perceptíveis
+    this.cameraSpeed = 2.0;
+    this.cameraRotationSpeed = 0.05;
   }
   init(application) {
     super.init(application);
@@ -17,8 +21,8 @@ export class MyScene extends CGFscene {
     this.initCameras();
     this.initLights();
 
-    //Background color - back to black
-    this.gl.clearColor(0.0, 0.0, 0.0, 1.0);
+    //Background color - Light blue para melhor visibilidade
+    this.gl.clearColor(0.529, 0.808, 0.922, 1.0);
 
     this.gl.clearDepth(100.0);
     this.gl.enable(this.gl.DEPTH_TEST);
@@ -27,12 +31,21 @@ export class MyScene extends CGFscene {
 
     this.enableTextures(true);
 
-    this.setUpdatePeriod(50);
+    // Initialize objects
+    this.axis = new CGFaxis(this, 20); // Aumentar tamanho dos eixos
+    
+    // Textura temporária para janelas
+    this.windowTexture = new CGFtexture(this, "textures/window.jpg");
+    
+    // Criar o edifício
+    this.building = new MyBuilding(this, {
+      totalWidth: 20,      // Reduzido para melhor proporção
+      sideFloors: 3,
+      windowsPerFloor: 2,  // Reduzido para 3 janelas por andar
+      windowTexture: this.windowTexture
+    });
 
-    //Initialize scene objects
-    // Apenas panorama
-    this.panoramaTexture = new CGFtexture(this, "textures/panorama.jpg"); // Substitua por uma imagem panorâmica
-    this.panorama = new MyPanorama(this, this.panoramaTexture);
+    this.setUpdatePeriod(50);
   }
   initLights() {
     // Main light - brighter and closer
@@ -50,31 +63,79 @@ export class MyScene extends CGFscene {
     this.lights[1].update();
   }
   initCameras() {
-    // Camera com FoV mais largo e posicionada no centro
+    // Camera setup with wider FOV
     this.camera = new CGFcamera(
-      1.0,
-      0.1,
-      1000,
-      vec3.fromValues(0, 0, 0),  // Posição no centro
-      vec3.fromValues(1, 0, 0)   // Olhando para X positivo
+      0.8,  // field of view
+      0.1,  // near plane
+      1000, // far plane
+      vec3.fromValues(30, 20, 30),  // position - mais afastada e elevada
+      vec3.fromValues(0, 10, 0)     // target - olhando para o meio do edifício
     );
   }
   checkKeys() {
-    var text = "Keys pressed: ";
-    var keysPressed = false;
+    // Calculate forward and right vectors
+    let forward = vec3.create();
+    vec3.subtract(forward, this.camera.target, this.camera.position);
+    vec3.normalize(forward, forward);
 
-    // Check for key codes e.g. in https://keycode.info/
+    let right = vec3.create();
+    vec3.cross(right, forward, vec3.fromValues(0, 1, 0));
+    vec3.normalize(right, right);
+
+    // Store original position and target
+    let newPosition = vec3.clone(this.camera.position);
+    let newTarget = vec3.clone(this.camera.target);
+    let moved = false;
+
+    // Forward/Backward movement
     if (this.gui.isKeyPressed("KeyW")) {
-      text += " W ";
-      keysPressed = true;
+      vec3.scaleAndAdd(newPosition, newPosition, forward, this.cameraSpeed);
+      vec3.scaleAndAdd(newTarget, newTarget, forward, this.cameraSpeed);
+      moved = true;
+    }
+    if (this.gui.isKeyPressed("KeyS")) {
+      vec3.scaleAndAdd(newPosition, newPosition, forward, -this.cameraSpeed);
+      vec3.scaleAndAdd(newTarget, newTarget, forward, -this.cameraSpeed);
+      moved = true;
     }
 
-    if (this.gui.isKeyPressed("KeyS")) {
-      text += " S ";
-      keysPressed = true;
+    // Left/Right movement
+    if (this.gui.isKeyPressed("KeyA")) {
+      vec3.scaleAndAdd(newPosition, newPosition, right, -this.cameraSpeed);
+      vec3.scaleAndAdd(newTarget, newTarget, right, -this.cameraSpeed);
+      moved = true;
     }
-    if (keysPressed)
-      console.log(text);
+    if (this.gui.isKeyPressed("KeyD")) {
+      vec3.scaleAndAdd(newPosition, newPosition, right, this.cameraSpeed);
+      vec3.scaleAndAdd(newTarget, newTarget, right, this.cameraSpeed);
+      moved = true;
+    }
+
+    // Apply movement if any key was pressed
+    if (moved) {
+      vec3.copy(this.camera.position, newPosition);
+      vec3.copy(this.camera.target, newTarget);
+    }
+
+    // Rotation
+    if (this.gui.isKeyPressed("ArrowLeft")) {
+      this.camera.orbit(vec3.fromValues(0, 1, 0), this.cameraRotationSpeed);
+    }
+    if (this.gui.isKeyPressed("ArrowRight")) {
+      this.camera.orbit(vec3.fromValues(0, 1, 0), -this.cameraRotationSpeed);
+    }
+    if (this.gui.isKeyPressed("ArrowUp")) {
+      let rotationAxis = vec3.create();
+      vec3.cross(rotationAxis, vec3.fromValues(0, 1, 0), forward);
+      vec3.normalize(rotationAxis, rotationAxis);
+      this.camera.orbit(rotationAxis, -this.cameraRotationSpeed);
+    }
+    if (this.gui.isKeyPressed("ArrowDown")) {
+      let rotationAxis = vec3.create();
+      vec3.cross(rotationAxis, vec3.fromValues(0, 1, 0), forward);
+      vec3.normalize(rotationAxis, rotationAxis);
+      this.camera.orbit(rotationAxis, this.cameraRotationSpeed);
+    }
   }
 
   update(t) {
@@ -88,17 +149,22 @@ export class MyScene extends CGFscene {
     this.setShininess(10.0);
   }
   display() {
-    // ---- BEGIN Background, camera and axis setup
-    // Clear image and depth buffer everytime we update the scene
     this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
     this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
-    // Initialize Model-View matrix as identity (no transformation
+
     this.updateProjectionMatrix();
     this.loadIdentity();
-    // Apply transformations corresponding to the camera position relative to the origin
     this.applyViewMatrix();
+    this.pushMatrix();
 
-    // Panorama (único objeto visível)
-    this.panorama.display();
+    this.axis.display();
+
+    // Levantar tudo para ver melhor
+    this.pushMatrix();
+    this.translate(0, 0.1, 0); // levantar um pouco
+    this.building.display();
+    this.popMatrix();
+
+    this.popMatrix();
   }
 }

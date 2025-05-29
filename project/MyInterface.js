@@ -17,6 +17,12 @@ export class MyInterface extends CGFinterface {
         // https://github.com/dataarts/dat.gui/blob/master/API.md
         this.gui = new dat.GUI();
 
+        // Adiciona controles de câmera ao GUI
+        const cameraFolder = this.gui.addFolder('Camera Controls');
+        cameraFolder.add(this.scene, 'cameraSpeed', 0.1, 2).name('Movement Speed');
+        cameraFolder.add(this.scene, 'cameraRotationSpeed', 0.01, 0.1).name('Rotation Speed');
+        cameraFolder.open();
+
         this.initKeys();
 
         return true;

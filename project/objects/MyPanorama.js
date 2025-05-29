@@ -25,31 +25,37 @@ export class MyPanorama {
         this.material.setShininess(10);
         this.material.setTexture(texture);
         this.material.setTextureWrap('CLAMP_TO_EDGE', 'CLAMP_TO_EDGE');
-    }    display() {
-        try {
-            // Centra o panorama na posição da câmara
-            const pos = this.scene.camera.position;
+    }    
+    display() {
+        // Salva o estado atual da matriz
+        this.scene.pushMatrix();
             
-            this.scene.pushMatrix();
+        // Desativa o depth test temporariamente para garantir que o panorama seja desenhado atrás de tudo
+        this.scene.gl.disable(this.scene.gl.DEPTH_TEST);
+        
+        // Desativa face culling já que estamos dentro da esfera
+        this.scene.gl.disable(this.scene.gl.CULL_FACE);
             
-            // Desativa face culling temporariamente
-            this.scene.gl.disable(this.scene.gl.CULL_FACE);
+        // Obtém a posição atual da câmara
+        const pos = this.scene.camera.position;
             
-            // Aplica transformações
-            this.scene.translate(pos[0], pos[1], pos[2]);
-            this.scene.scale(this.radius, this.radius, this.radius);
+        // Translada para a posição da câmara
+        this.scene.translate(pos[0], pos[1], pos[2]);
             
-            // Aplica material
-            this.material.apply();
+        // Aplica a escala para criar a ilusão de infinito
+        this.scene.scale(this.radius, this.radius, this.radius);
             
-            // Desenha esfera
-            this.sphere.display();
+        // Aplica o material com a textura
+        this.material.apply();
             
-            // Reativa face culling
-            this.scene.gl.enable(this.scene.gl.CULL_FACE);
-            this.scene.popMatrix();
-        } catch (error) {
-            console.error("Erro ao renderizar panorama:", error);
-        }
+        // Desenha a esfera panorâmica
+        this.sphere.display();
+            
+        // Restaura as configurações do GL
+        this.scene.gl.enable(this.scene.gl.DEPTH_TEST);
+        this.scene.gl.enable(this.scene.gl.CULL_FACE);
+            
+        // Restaura o estado da matriz
+        this.scene.popMatrix();
     }
 }
