@@ -1,6 +1,7 @@
 import { CGFscene, CGFcamera, CGFaxis, CGFtexture, CGFappearance } from "../lib/CGF.js";
 import { MyPlane } from "./MyPlane.js";
 import { MySphere } from "./objects/MySphere.js";
+import { MyPanorama } from "./objects/MyPanorama.js";
 
 /**
  * MyScene
@@ -29,19 +30,9 @@ export class MyScene extends CGFscene {
     this.setUpdatePeriod(50);
 
     //Initialize scene objects
-    this.axis = new CGFaxis(this, 20, 1);
-    this.plane = new MyPlane(this, 64);
-    this.sphere = new MySphere(this, 32, 16); 
-    
-    // Initialize texture and material for the sphere
-    this.earthTexture = new CGFtexture(this, "textures/earth.jpg");
-    this.sphereMaterial = new CGFappearance(this);
-    this.sphereMaterial.setTexture(this.earthTexture);
-    this.sphereMaterial.setTextureWrap('REPEAT', 'REPEAT');
-    this.sphereMaterial.setAmbient(0.6, 0.6, 0.6, 1.0); 
-    this.sphereMaterial.setDiffuse(1.0, 1.0, 1.0, 1.0); 
-    this.sphereMaterial.setSpecular(0.2, 0.2, 0.2, 1.0);
-    this.sphereMaterial.setShininess(10);
+    // Apenas panorama
+    this.panoramaTexture = new CGFtexture(this, "textures/panorama.jpg"); // Substitua por uma imagem panorâmica
+    this.panorama = new MyPanorama(this, this.panoramaTexture);
   }
   initLights() {
     // Main light - brighter and closer
@@ -59,12 +50,13 @@ export class MyScene extends CGFscene {
     this.lights[1].update();
   }
   initCameras() {
+    // Camera com FoV mais largo e posicionada no centro
     this.camera = new CGFcamera(
-      0.4,
+      1.0,
       0.1,
       1000,
-      vec3.fromValues(200, 200, 200),
-      vec3.fromValues(0, 0, 0)
+      vec3.fromValues(0, 0, 0),  // Posição no centro
+      vec3.fromValues(1, 0, 0)   // Olhando para X positivo
     );
   }
   checkKeys() {
@@ -106,16 +98,7 @@ export class MyScene extends CGFscene {
     // Apply transformations corresponding to the camera position relative to the origin
     this.applyViewMatrix();
 
-    // Draw axis with default material to show proper colors
-    this.setDefaultAppearance();
-    this.axis.display();
-
-    // Display only the sphere centered at origin with earth texture
-    this.pushMatrix();
-    // No translation - sphere is centered at (0,0,0)
-    this.scale(30, 30, 30); 
-    this.sphereMaterial.apply(); 
-    this.sphere.display();
-    this.popMatrix();
+    // Panorama (único objeto visível)
+    this.panorama.display();
   }
 }

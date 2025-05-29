@@ -8,11 +8,17 @@ import {CGFobject} from '../../lib/CGF.js';
  * @param stacks - number of stacks from equator to each pole
  */
 export class MySphere extends CGFobject {
-    constructor(scene, slices, stacks) {
+    /**
+     * @param {CGFscene} scene
+     * @param {number} slices
+     * @param {number} stacks
+     * @param {boolean} inverted - se true, inverte as faces (para panoramas)
+     */
+    constructor(scene, slices, stacks, inverted = false) {
         super(scene);
         this.slices = slices || 8;
         this.stacks = stacks || 6;
-        
+        this.inverted = inverted;
         this.initBuffers();
     }
 
@@ -30,8 +36,8 @@ export class MySphere extends CGFobject {
         
         // North pole vertex
         this.vertices.push(0, 1, 0);
-        this.normals.push(0, 1, 0);
-        this.texCoords.push(0.5, 1);
+        this.normals.push(0, this.inverted ? -1 : 1, 0);
+        this.texCoords.push(0.5, 0); // Changed from 1 to 0
 
         // Generate vertices for each stack (excluding poles)
         for (let stack = 1; stack < 2 * this.stacks; stack++) {
@@ -40,7 +46,7 @@ export class MySphere extends CGFobject {
             const y = Math.cos(phi);
             const radiusAtStack = Math.sin(phi);
 
-            for (let slice = 0; slice < this.slices; slice++) {
+            for (let slice = 0; slice <= this.slices; slice++) { // Changed < to <= to include the closing vertex
                 const theta = slice * sliceAngle;
                 const x = radiusAtStack * Math.cos(theta);
                 const z = radiusAtStack * Math.sin(theta);
@@ -49,59 +55,66 @@ export class MySphere extends CGFobject {
                 this.vertices.push(x, y, z);
                 
                 // Normal
-                this.normals.push(x, y, z);
+                if (this.inverted) {
+                    this.normals.push(-x, -y, -z);
+                } else {
+                    this.normals.push(x, y, z);
+                }
                 
                 // Texture coordinates
-                const s = slice / this.slices;
-                const t = 1 - (stack / (2 * this.stacks));
+                const s = slice / this.slices; // Will go from 0 to 1 inclusive
+                const t = stack / (2 * this.stacks); // Changed formula to fix vertical inversion
                 this.texCoords.push(s, t);
             }
         }
 
         // South pole vertex
         this.vertices.push(0, -1, 0);
-        this.normals.push(0, -1, 0);
-        this.texCoords.push(0.5, 0);
+        this.normals.push(0, this.inverted ? 1 : -1, 0);
+        this.texCoords.push(0.5, 1); // Changed from 0 to 1
 
         // Generate indices
 
         // North pole triangles
         for (let slice = 0; slice < this.slices; slice++) {
-            const next = (slice + 1) % this.slices;
-            this.indices.push(0); // North pole
-            this.indices.push(1 + slice);
-            this.indices.push(1 + next);
+            if (this.inverted) {
+                this.indices.push(0, 2 + slice, 1 + slice);
+            } else {
+                this.indices.push(0, 1 + slice, 2 + slice);
+            }
         }
 
         // Middle stacks (quadrilaterals split into triangles)
+        const vertsPerStack = this.slices + 1;
         for (let stack = 0; stack < 2 * this.stacks - 2; stack++) {
             for (let slice = 0; slice < this.slices; slice++) {
-                const current = 1 + stack * this.slices + slice;
-                const next = 1 + stack * this.slices + ((slice + 1) % this.slices);
-                const currentNext = 1 + (stack + 1) * this.slices + slice;
-                const nextNext = 1 + (stack + 1) * this.slices + ((slice + 1) % this.slices);
+                const current = 1 + stack * vertsPerStack + slice;
+                const next = current + 1;
+                const currentNext = current + vertsPerStack;
+                const nextNext = currentNext + 1;
 
-                // First triangle of the quad
-                this.indices.push(current);
-                this.indices.push(currentNext);
-                this.indices.push(next);
-
-                // Second triangle of the quad
-                this.indices.push(next);
-                this.indices.push(currentNext);
-                this.indices.push(nextNext);
+                if (this.inverted) {
+                    // Inverted winding
+                    this.indices.push(current, next, currentNext);
+                    this.indices.push(next, nextNext, currentNext);
+                } else {
+                    // Normal winding
+                    this.indices.push(current, currentNext, next);
+                    this.indices.push(next, currentNext, nextNext);
+                }
             }
         }
 
         // South pole triangles
         const southPoleIndex = this.vertices.length / 3 - 1;
-        const lastStackStart = 1 + (2 * this.stacks - 2) * this.slices;
+        const lastStackStart = 1 + (2 * this.stacks - 2) * vertsPerStack;
         
         for (let slice = 0; slice < this.slices; slice++) {
-            const next = (slice + 1) % this.slices;
-            this.indices.push(southPoleIndex); // South pole
-            this.indices.push(lastStackStart + next);
-            this.indices.push(lastStackStart + slice);
+            if (this.inverted) {
+                this.indices.push(southPoleIndex, lastStackStart + slice, lastStackStart + slice + 1);
+            } else {
+                this.indices.push(southPoleIndex, lastStackStart + slice + 1, lastStackStart + slice);
+            }
         }
 
         this.primitiveType = this.scene.gl.TRIANGLES;
