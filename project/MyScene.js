@@ -1,8 +1,6 @@
 import { CGFscene, CGFcamera, CGFaxis, CGFtexture, CGFappearance } from "../lib/CGF.js";
-import { MyPlane } from "./MyPlane.js";
 import { MySphere } from "./objects/MySphere.js";
 import { MyPanorama } from "./objects/MyPanorama.js";
-import { MyBuilding } from "./objects/MyBuilding.js";
 
 /**
  * MyScene
@@ -11,18 +9,23 @@ import { MyBuilding } from "./objects/MyBuilding.js";
 export class MyScene extends CGFscene {
   constructor() {
     super();
-    // Aumentar velocidades para serem mais perceptíveis
-    this.cameraSpeed = 2.0;
-    this.cameraRotationSpeed = 0.05;
+    
+    // Propriedades necessárias para a interface (mesmo que não usadas)
+    this.cameraSpeed = 1.0;
+    this.cameraRotationSpeed = 0.02;
+    
+    // Propriedades para teclas F12, etc.
+    this.F12 = false;
   }
+  
   init(application) {
     super.init(application);
 
     this.initCameras();
     this.initLights();
 
-    //Background color - Light blue para melhor visibilidade
-    this.gl.clearColor(0.529, 0.808, 0.922, 1.0);
+    // Background color - escuro já que temos panorama
+    this.gl.clearColor(0.0, 0.0, 0.0, 1.0);
 
     this.gl.clearDepth(100.0);
     this.gl.enable(this.gl.DEPTH_TEST);
@@ -32,47 +35,41 @@ export class MyScene extends CGFscene {
     this.enableTextures(true);
 
     // Initialize objects
-    this.axis = new CGFaxis(this, 20); // Aumentar tamanho dos eixos
+    this.axis = new CGFaxis(this, 10);
     
-    // Textura temporária para janelas
-    this.windowTexture = new CGFtexture(this, "textures/window.jpg");
+    // Textura panorâmica
+    this.panoramaTexture = new CGFtexture(this, "textures/panorama.jpg");
     
-    // Criar o edifício
-    this.building = new MyBuilding(this, {
-      totalWidth: 20,      // Reduzido para melhor proporção
-      sideFloors: 3,
-      windowsPerFloor: 2,  // Reduzido para 3 janelas por andar
-      windowTexture: this.windowTexture
-    });
+    // Criar panorama
+    this.panorama = new MyPanorama(this, this.panoramaTexture);
 
     this.setUpdatePeriod(50);
   }
+  
   initLights() {
-    // Main light - brighter and closer
-    this.lights[0].setPosition(100, 100, 100, 1);
+    // Uma luz simples
+    this.lights[0].setPosition(15, 0, 5, 1);
     this.lights[0].setDiffuse(1.0, 1.0, 1.0, 1.0);
-    this.lights[0].setAmbient(0.6, 0.6, 0.6, 1.0);
+    this.lights[0].setAmbient(0.2, 0.4, 0.8, 1.0);
     this.lights[0].enable();
     this.lights[0].update();
-
-    // Add a second light from the opposite side for better illumination
-    this.lights[1].setPosition(-100, 100, -100, 1);
-    this.lights[1].setDiffuse(0.8, 0.8, 0.8, 1.0);
-    this.lights[1].setAmbient(0.4, 0.4, 0.4, 1.0);
-    this.lights[1].enable();
-    this.lights[1].update();
   }
+  
   initCameras() {
-    // Camera setup with wider FOV
+    // Camera com FOV ajustado para panorama (conforme guião)
     this.camera = new CGFcamera(
-      0.8,  // field of view
+      1.0,  // field of view para melhor experiência panorâmica
       0.1,  // near plane
       1000, // far plane
-      vec3.fromValues(30, 20, 30),  // position - mais afastada e elevada
-      vec3.fromValues(0, 10, 0)     // target - olhando para o meio do edifício
+      vec3.fromValues(2, 2, 5),   // position inicial
+      vec3.fromValues(0, 2, 0)    // target
     );
   }
+
+  // Método para controles de câmera
   checkKeys() {
+    if (!this.gui) return;
+
     // Calculate forward and right vectors
     let forward = vec3.create();
     vec3.subtract(forward, this.camera.target, this.camera.position);
@@ -82,42 +79,61 @@ export class MyScene extends CGFscene {
     vec3.cross(right, forward, vec3.fromValues(0, 1, 0));
     vec3.normalize(right, right);
 
-    // Store original position and target
-    let newPosition = vec3.clone(this.camera.position);
-    let newTarget = vec3.clone(this.camera.target);
+    let up = vec3.fromValues(0, 1, 0);
+
+    // Movement vectors
+    let movement = vec3.create();
     let moved = false;
 
     // Forward/Backward movement
     if (this.gui.isKeyPressed("KeyW")) {
-      vec3.scaleAndAdd(newPosition, newPosition, forward, this.cameraSpeed);
-      vec3.scaleAndAdd(newTarget, newTarget, forward, this.cameraSpeed);
+      let forwardMovement = vec3.create();
+      vec3.scale(forwardMovement, forward, this.cameraSpeed);
+      vec3.add(movement, movement, forwardMovement);
       moved = true;
     }
     if (this.gui.isKeyPressed("KeyS")) {
-      vec3.scaleAndAdd(newPosition, newPosition, forward, -this.cameraSpeed);
-      vec3.scaleAndAdd(newTarget, newTarget, forward, -this.cameraSpeed);
+      let backwardMovement = vec3.create();
+      vec3.scale(backwardMovement, forward, -this.cameraSpeed);
+      vec3.add(movement, movement, backwardMovement);
       moved = true;
     }
 
     // Left/Right movement
     if (this.gui.isKeyPressed("KeyA")) {
-      vec3.scaleAndAdd(newPosition, newPosition, right, -this.cameraSpeed);
-      vec3.scaleAndAdd(newTarget, newTarget, right, -this.cameraSpeed);
+      let leftMovement = vec3.create();
+      vec3.scale(leftMovement, right, -this.cameraSpeed);
+      vec3.add(movement, movement, leftMovement);
       moved = true;
     }
     if (this.gui.isKeyPressed("KeyD")) {
-      vec3.scaleAndAdd(newPosition, newPosition, right, this.cameraSpeed);
-      vec3.scaleAndAdd(newTarget, newTarget, right, this.cameraSpeed);
+      let rightMovement = vec3.create();
+      vec3.scale(rightMovement, right, this.cameraSpeed);
+      vec3.add(movement, movement, rightMovement);
+      moved = true;
+    }
+
+    // Up/Down movement
+    if (this.gui.isKeyPressed("KeyQ")) {
+      let upMovement = vec3.create();
+      vec3.scale(upMovement, up, this.cameraSpeed);
+      vec3.add(movement, movement, upMovement);
+      moved = true;
+    }
+    if (this.gui.isKeyPressed("KeyE")) {
+      let downMovement = vec3.create();
+      vec3.scale(downMovement, up, -this.cameraSpeed);
+      vec3.add(movement, movement, downMovement);
       moved = true;
     }
 
     // Apply movement if any key was pressed
     if (moved) {
-      vec3.copy(this.camera.position, newPosition);
-      vec3.copy(this.camera.target, newTarget);
+      vec3.add(this.camera.position, this.camera.position, movement);
+      vec3.add(this.camera.target, this.camera.target, movement);
     }
 
-    // Rotation
+    // Rotation (setas do teclado)
     if (this.gui.isKeyPressed("ArrowLeft")) {
       this.camera.orbit(vec3.fromValues(0, 1, 0), this.cameraRotationSpeed);
     }
@@ -143,11 +159,12 @@ export class MyScene extends CGFscene {
   }
 
   setDefaultAppearance() {
-    this.setAmbient(0.5, 0.5, 0.5, 1.0);
-    this.setDiffuse(0.5, 0.5, 0.5, 1.0);
-    this.setSpecular(0.5, 0.5, 0.5, 1.0);
+    this.setAmbient(0.2, 0.4, 0.8, 1.0);
+    this.setDiffuse(0.6, 0.6, 0.6, 1.0);
+    this.setSpecular(0.2, 0.2, 0.2, 1.0);
     this.setShininess(10.0);
   }
+  
   display() {
     this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
     this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
@@ -155,16 +172,17 @@ export class MyScene extends CGFscene {
     this.updateProjectionMatrix();
     this.loadIdentity();
     this.applyViewMatrix();
-    this.pushMatrix();
 
+    // Desabilitar culling temporariamente para panorama
+    this.gl.disable(this.gl.CULL_FACE);
+
+    // Desenhar panorama primeiro (fundo)
+    this.panorama.display();
+
+    // Reabilitar culling
+    this.gl.enable(this.gl.CULL_FACE);
+
+    // Eixos para referência
     this.axis.display();
-
-    // Levantar tudo para ver melhor
-    this.pushMatrix();
-    this.translate(0, 0.1, 0); // levantar um pouco
-    this.building.display();
-    this.popMatrix();
-
-    this.popMatrix();
   }
 }

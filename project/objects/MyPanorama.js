@@ -1,61 +1,63 @@
-import { CGFappearance } from "../../lib/CGF.js";
-import { MySphere } from "./MySphere.js";
+import { CGFobject, CGFappearance } from '../../lib/CGF.js';
+import { MySphere } from './MySphere.js';
 
 /**
- * MyPanorama
- * Cria uma esfera invertida com textura panorâmica, centrada na posição da câmara
+ * MyPanorama - panorama 360º usando esfera invertida
  */
-export class MyPanorama {
+export class MyPanorama extends CGFobject {
     /**
-     * @param {CGFscene} scene
-     * @param {CGFtexture} texture
+     * @param {CGFscene} scene - A cena CGF
+     * @param {CGFtexture} texture - Textura panorâmica equirretangular
      */
     constructor(scene, texture) {
+        super(scene);
         this.scene = scene;
         this.texture = texture;
-        this.radius = 200;
-        this.sphere = new MySphere(scene, 64, 32, true);
-        
-        // Material com emissivo forte para garantir visibilidade
+
+        // Criar esfera invertida para panorama usando seu MySphere
+        // Mais detalhes para panorama suave
+        this.sphere = new MySphere(scene, 32, 16, true); // 32 slices, 16 stacks, invertida
+
+        // Material apenas com componente emissiva (conforme guião)
         this.material = new CGFappearance(scene);
-        this.material.setEmission(1.0, 1.0, 1.0, 1);  // Emissivo branco forte
-        this.material.setAmbient(0.0, 0.0, 0.0, 1);
-        this.material.setDiffuse(0.0, 0.0, 0.0, 1);   // Sem difuso (só emissivo)
-        this.material.setSpecular(0.0, 0.0, 0.0, 1);
-        this.material.setShininess(10);
-        this.material.setTexture(texture);
-        this.material.setTextureWrap('CLAMP_TO_EDGE', 'CLAMP_TO_EDGE');
-    }    
-    display() {
-        // Salva o estado atual da matriz
-        this.scene.pushMatrix();
-            
-        // Desativa o depth test temporariamente para garantir que o panorama seja desenhado atrás de tudo
-        this.scene.gl.disable(this.scene.gl.DEPTH_TEST);
+        this.material.setAmbient(0, 0, 0, 1);        // Sem ambiente
+        this.material.setDiffuse(0, 0, 0, 1);        // Sem difusa
+        this.material.setSpecular(0, 0, 0, 1);       // Sem especular
+        this.material.setEmission(0.8, 0.8, 0.8, 1); // Emissiva cinza para teste
+        this.material.setShininess(1);
         
-        // Desativa face culling já que estamos dentro da esfera
-        this.scene.gl.disable(this.scene.gl.CULL_FACE);
-            
-        // Obtém a posição atual da câmara
-        const pos = this.scene.camera.position;
-            
-        // Translada para a posição da câmara
-        this.scene.translate(pos[0], pos[1], pos[2]);
-            
-        // Aplica a escala para criar a ilusão de infinito
-        this.scene.scale(this.radius, this.radius, this.radius);
-            
-        // Aplica o material com a textura
-        this.material.apply();
-            
-        // Desenha a esfera panorâmica
+        // Aplicar a textura panorâmica se existir
+        if (this.texture) {
+            this.material.setTexture(this.texture);
+            this.material.setEmission(1, 1, 1, 1); // Branco total se tiver textura
+        }
+
+        // Material de teste (sem textura) - cor visível
+        this.testMaterial = new CGFappearance(scene);
+        this.testMaterial.setAmbient(0.2, 0.4, 0.8, 1);
+        this.testMaterial.setDiffuse(0.2, 0.4, 0.8, 1);
+        this.testMaterial.setEmission(0.3, 0.3, 0.3, 1);
+    }
+
+    display() {
+        this.scene.pushMatrix();
+
+        // Mover panorama para a posição da câmera (ilusão de infinito)
+        const cameraPos = this.scene.camera.position;
+        this.scene.translate(cameraPos[0], cameraPos[1], cameraPos[2]);
+
+        // Usar material de teste se não tiver textura
+        if (this.texture) {
+            this.material.apply();
+        } else {
+            this.testMaterial.apply();
+        }
+        
+        // Desenhar esfera com raio de 200 unidades (conforme guião)
+        this.scene.scale(200, 200, 200);
+        
         this.sphere.display();
-            
-        // Restaura as configurações do GL
-        this.scene.gl.enable(this.scene.gl.DEPTH_TEST);
-        this.scene.gl.enable(this.scene.gl.CULL_FACE);
-            
-        // Restaura o estado da matriz
+
         this.scene.popMatrix();
     }
 }
