@@ -26,7 +26,6 @@ export class MyTestScene extends CGFscene {
         
         // Create helicopter positioned on a "heliport" (elevated platform)
         this.helicopter = new MyHeli(this, 0, 5, 0); // x, y, z position
-        this.helicopter.startEngine(); // Start with propellers spinning
         // this.helicopter.attachBucket(); // Bucket removed for now
         // this.helicopter.attachBucket(); // Show helicopter with water bucket
 

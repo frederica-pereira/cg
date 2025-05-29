@@ -24,10 +24,6 @@ export class MyHeli extends CGFobject {
         this.orientation = 0; // Rotation around Y axis
         this.tilt = { x: 0, z: 0 }; // Tilting for movement effect
         
-        // Bucket properties
-        this.hasBucket = false;
-        this.bucketHeight = -3; // Relative to helicopter
-        
         this.initComponents();
         this.initMaterials();
     }
@@ -38,7 +34,7 @@ export class MyHeli extends CGFobject {
         this.tailCone = new MyCone(this.scene, 8, 1); // Tail cone
         this.tail = new MySphere(this.scene, 8, 6); // Tail end sphere
         this.tailBoom = new MyCylinder(this.scene, 8, 1); // Tail boom cylinder
-        
+
         // Propellers
         this.mainRotor = new MyCylinder(this.scene, 4, 1); // Main rotor shaft
         this.rearRotor = new MyCylinder(this.scene, 4, 1); // Rear rotor shaft
@@ -48,9 +44,9 @@ export class MyHeli extends CGFobject {
         this.landingSkid = new MyCylinder(this.scene, 8, 1);
         
         // Bucket
-        this.bucket = new MyCylinder(this.scene, 8, 1);
-        this.bucketBottom = new MySphere(this.scene, 8, 4);
-        this.cable = new MyCylinder(this.scene, 4, 1);
+        this.rope = new MyCylinder(this.scene, 8, 1);
+        this.basket = new MyCylinder(this.scene, 16, 1);
+        this.basketBottom = new MySphere(this.scene, 16, 8, false, 1);
     }
     
     initMaterials() {
@@ -106,6 +102,20 @@ export class MyHeli extends CGFobject {
         this.cableMaterial.setDiffuse(0.15, 0.15, 0.15, 1.0);
         this.cableMaterial.setSpecular(0.2, 0.2, 0.2, 1.0);
         this.cableMaterial.setShininess(20.0);
+
+        // Add rope material (dark brown/black)
+        this.ropeMaterial = new CGFappearance(this.scene);
+        this.ropeMaterial.setAmbient(0.1, 0.08, 0.05, 1.0);
+        this.ropeMaterial.setDiffuse(0.2, 0.15, 0.1, 1.0);
+        this.ropeMaterial.setSpecular(0.1, 0.1, 0.1, 1.0);
+        this.ropeMaterial.setShininess(5.0);
+
+        // Add basket material (orange/yellow for visibility)
+        this.basketMaterial = new CGFappearance(this.scene);
+        this.basketMaterial.setAmbient(0.8, 0.4, 0.1, 1.0);
+        this.basketMaterial.setDiffuse(1.0, 0.6, 0.2, 1.0);
+        this.basketMaterial.setSpecular(0.3, 0.2, 0.1, 1.0);
+        this.basketMaterial.setShininess(20.0);
     }
     
     update(deltaTime) {
@@ -125,22 +135,39 @@ export class MyHeli extends CGFobject {
         if (this.y > 20) this.y = 20; // Height limit
     }
     
-    startEngine() {
-        this.propellerSpeed = 15; // radians per second
-        this.rearPropellerSpeed = 20;
-    }
-    
-    stopEngine() {
-        this.propellerSpeed = 0;
-        this.rearPropellerSpeed = 0;
-    }
-    
-    attachBucket() {
-        this.hasBucket = true;
-    }
-    
-    detachBucket() {
-        this.hasBucket = false;
+    drawBasketAndRope() {
+        // Rope parameters
+        const ropeLength = 2.0;
+        const ropeThickness = 0.03;
+        const ropeStartY = -2.0; // Start from bottom of cockpit
+        
+        // Basket parameters
+        const basketHeight = 0.6;
+        const basketRadius = 0.4;
+        const basketY = ropeStartY - ropeLength - basketHeight/2;
+        
+        // Draw the rope
+        this.ropeMaterial.apply();
+        this.scene.pushMatrix();
+        this.scene.translate(0, ropeStartY - ropeLength/2, 0);
+        this.scene.scale(ropeThickness, ropeLength, ropeThickness);
+        this.rope.display();
+        this.scene.popMatrix();
+        
+        // Draw the basket (cylinder)
+        this.basketMaterial.apply();
+        this.scene.pushMatrix();
+        this.scene.translate(0, basketY, 0);
+        this.scene.scale(basketRadius, basketHeight, basketRadius);
+        this.basket.display();
+        this.scene.popMatrix();
+        
+        // Draw the basket bottom (rounded)
+        this.scene.pushMatrix();
+        this.scene.translate(0, basketY - basketHeight/2, 0);
+        this.scene.scale(basketRadius * 0.9, basketRadius * 0.3, basketRadius * 0.9);
+        this.basketBottom.display();
+        this.scene.popMatrix();
     }
     
     display() {
@@ -222,13 +249,7 @@ export class MyHeli extends CGFobject {
         // Landing gear
         this.drawLandingGear();
         
-        // Detailed components
-        // this.drawDetails();
-        
-        // Bucket and cable (if attached)
-        // if (this.hasBucket) {
-        //     this.drawBucket();
-        // }
+        this.drawBasketAndRope();
         
         this.scene.popMatrix();
     }
