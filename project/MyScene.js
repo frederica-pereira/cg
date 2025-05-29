@@ -12,7 +12,7 @@ export class MyScene extends CGFscene {
     
     // Propriedades necessárias para a interface (mesmo que não usadas)
     this.cameraSpeed = 1.0;
-    this.cameraRotationSpeed = 0.02;
+    this.cameraRotationSpeed = 0.1;
     
     // Propriedades para teclas F12, etc.
     this.F12 = false;
@@ -133,25 +133,61 @@ export class MyScene extends CGFscene {
       vec3.add(this.camera.target, this.camera.target, movement);
     }
 
-    // Rotation (setas do teclado)
+    // ROTAÇÃO MANUAL (sem usar orbit)
+    let rotationSpeed = 0.05;
+    
+    // Horizontal rotation (Left/Right arrows)
     if (this.gui.isKeyPressed("ArrowLeft")) {
-      this.camera.orbit(vec3.fromValues(0, 1, 0), this.cameraRotationSpeed);
+      // Calcular novo target rodando à esquerda
+      let newTarget = vec3.create();
+      vec3.subtract(newTarget, this.camera.target, this.camera.position);
+      
+      // Rotação no eixo Y
+      let cosAngle = Math.cos(-rotationSpeed);
+      let sinAngle = Math.sin(-rotationSpeed);
+      let x = newTarget[0] * cosAngle - newTarget[2] * sinAngle;
+      let z = newTarget[0] * sinAngle + newTarget[2] * cosAngle;
+      
+      newTarget[0] = x;
+      newTarget[2] = z;
+      
+      vec3.add(this.camera.target, this.camera.position, newTarget);
     }
+    
     if (this.gui.isKeyPressed("ArrowRight")) {
-      this.camera.orbit(vec3.fromValues(0, 1, 0), -this.cameraRotationSpeed);
+      // Calcular novo target rodando à direita
+      let newTarget = vec3.create();
+      vec3.subtract(newTarget, this.camera.target, this.camera.position);
+      
+      // Rotação no eixo Y (sentido contrário)
+      let cosAngle = Math.cos(rotationSpeed);
+      let sinAngle = Math.sin(rotationSpeed);
+      let x = newTarget[0] * cosAngle - newTarget[2] * sinAngle;
+      let z = newTarget[0] * sinAngle + newTarget[2] * cosAngle;
+      
+      newTarget[0] = x;
+      newTarget[2] = z;
+      
+      vec3.add(this.camera.target, this.camera.position, newTarget);
     }
+    
+    // Vertical rotation (Up/Down arrows)
     if (this.gui.isKeyPressed("ArrowUp")) {
-      let rotationAxis = vec3.create();
-      vec3.cross(rotationAxis, vec3.fromValues(0, 1, 0), forward);
-      vec3.normalize(rotationAxis, rotationAxis);
-      this.camera.orbit(rotationAxis, -this.cameraRotationSpeed);
+      // Mover target para cima (limitado)
+      let direction = vec3.create();
+      vec3.subtract(direction, this.camera.target, this.camera.position);
+      direction[1] += rotationSpeed * 2; // Olhar mais para cima
+      vec3.add(this.camera.target, this.camera.position, direction);
     }
+    
     if (this.gui.isKeyPressed("ArrowDown")) {
-      let rotationAxis = vec3.create();
-      vec3.cross(rotationAxis, vec3.fromValues(0, 1, 0), forward);
-      vec3.normalize(rotationAxis, rotationAxis);
-      this.camera.orbit(rotationAxis, this.cameraRotationSpeed);
+      // Mover target para baixo (limitado)
+      let direction = vec3.create();
+      vec3.subtract(direction, this.camera.target, this.camera.position);
+      direction[1] -= rotationSpeed * 2; // Olhar mais para baixo
+      vec3.add(this.camera.target, this.camera.position, direction);
     }
+
   }
 
   update(t) {
