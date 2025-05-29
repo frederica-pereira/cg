@@ -34,15 +34,17 @@ export class MyScene extends CGFscene {
     // Initialize objects
     this.axis = new CGFaxis(this, 20); // Aumentar tamanho dos eixos
     
-    // Textura temporária para janelas
+    // Texturas
     this.windowTexture = new CGFtexture(this, "textures/window.jpg");
+    this.signTexture = new CGFtexture(this, "textures/bombeiros.jpg"); // Nova textura da placa
     
     // Criar o edifício
     this.building = new MyBuilding(this, {
       totalWidth: 20,      // Reduzido para melhor proporção
       sideFloors: 3,
-      windowsPerFloor: 2,  // Reduzido para 3 janelas por andar
-      windowTexture: this.windowTexture
+      windowsPerFloor: 2,  // Reduzido para 2 janelas por andar
+      windowTexture: this.windowTexture,
+      signTexture: this.signTexture  // Passar textura da placa
     });
 
     this.setUpdatePeriod(50);

@@ -17,6 +17,7 @@ export class MyBuilding extends CGFobject {
         this.sideFloors = params.sideFloors || 3;
         this.windowsPerFloor = params.windowsPerFloor || 3;
         this.windowTexture = params.windowTexture;
+        this.signTexture = params.signTexture; // Nova textura para a placa
         this.buildingColor = [0.9, 0.9, 0.9];
 
         // Calcular dimensões dos módulos - profundidade mais quadrada
@@ -48,6 +49,16 @@ export class MyBuilding extends CGFobject {
         this.redMaterial = new CGFappearance(scene);
         this.redMaterial.setAmbient(0.8, 0.1, 0.1, 1);
         this.redMaterial.setDiffuse(0.8, 0.1, 0.1, 1);
+
+        // Material para a placa com textura
+        this.signMaterial = new CGFappearance(scene);
+        this.signMaterial.setAmbient(0.8, 0.8, 0.8, 1);
+        this.signMaterial.setDiffuse(0.9, 0.9, 0.9, 1);
+        this.signMaterial.setSpecular(0.2, 0.2, 0.2, 1);
+        this.signMaterial.setShininess(20);
+        if (this.signTexture) {
+            this.signMaterial.setTexture(this.signTexture);
+        }
 
         this.initBuffers();
     }
@@ -189,6 +200,25 @@ export class MyBuilding extends CGFobject {
         this.scene.scale(0.8, 0.8, 1); // Tamanho apropriado para a porta
         
         this.door.display();
+        
+        this.scene.popMatrix();
+
+        // Placa "BOMBEIROS" acima da porta
+        this.scene.pushMatrix();
+        
+        const signY = this.floorHeight * 1.15; // Mais acima da porta
+        const signZ = doorZ + 0.02; // Ligeiramente à frente da porta
+        
+        this.scene.translate(0, signY, signZ);
+        
+        // Placa "BOMBEIROS" com letras bem gordas
+        this.scene.pushMatrix();
+        this.signMaterial.apply();
+        this.scene.scale(2.6, 0.8, 0.08); // Reduzido ainda mais de 3.2 para 2.6
+        this.cube.display();
+        this.scene.popMatrix();
+        
+        // Não precisa mais dos retângulos simulados se a textura estiver carregada
         
         this.scene.popMatrix();
     }
