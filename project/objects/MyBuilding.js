@@ -54,31 +54,51 @@ export class MyBuilding extends CGFobject {
         this.scene.pushMatrix();
         this.buildingMaterial.apply();
 
-        // Usar sempre a mesma profundidade para todos os módulos
-        const uniformDepth = this.moduleDepth;
+        // Usar profundidade específica - maior para o módulo central
+        const moduleDepth = isCenter ? this.moduleDepth * 1.5 : this.moduleDepth;
+        
+        // Para o módulo central, ajustar posição para alinhar parede traseira
+        const offsetZ = isCenter ? (moduleDepth - this.moduleDepth) / 2 : 0;
 
-        // Estrutura principal do módulo (faces)
-        const faces = [
-            [0, height / 2, uniformDepth / 2, 0, 0, 0],
-            [0, height / 2, -uniformDepth / 2, 0, 0, 0],
-            [-width / 2, height / 2, 0, 0, Math.PI / 2, 0],
-            [width / 2, height / 2, 0, 0, Math.PI / 2, 0],
-            [0, height + 0.05, 0, Math.PI / 2, 0, 0]
-        ];
+        // Parede frontal
+        this.scene.pushMatrix();
+        this.scene.translate(0, height / 2, moduleDepth / 2 + offsetZ);
+        this.scene.scale(width, height, 0.1);
+        this.cube.display();
+        this.scene.popMatrix();
 
-        for (let [x, y, z, rx, ry, rz] of faces) {
-            this.scene.pushMatrix();
-            this.scene.translate(x, y, z);
-            if (rx) this.scene.rotate(rx, 1, 0, 0);
-            if (ry) this.scene.rotate(ry, 0, 1, 0);
-            if (rz) this.scene.rotate(rz, 0, 0, 1);
-            this.scene.scale(width, height, 0.1);
-            this.cube.display();
-            this.scene.popMatrix();
-        }
+        // Parede traseira - mantém posição fixa
+        this.scene.pushMatrix();
+        this.scene.translate(0, height / 2, -this.moduleDepth / 2);
+        this.scene.scale(width, height, 0.1);
+        this.cube.display();
+        this.scene.popMatrix();
 
+        // Parede esquerda
+        this.scene.pushMatrix();
+        this.scene.translate(-width / 2, height / 2, offsetZ);
+        this.scene.scale(0.1, height, moduleDepth);
+        this.cube.display();
+        this.scene.popMatrix();
+
+        // Parede direita
+        this.scene.pushMatrix();
+        this.scene.translate(width / 2, height / 2, offsetZ);
+        this.scene.scale(0.1, height, moduleDepth);
+        this.cube.display();
+        this.scene.popMatrix();
+
+        // Telhado
+        this.scene.pushMatrix();
+        this.scene.translate(0, height + 0.05, offsetZ);
+        this.scene.rotate(Math.PI / 2, 1, 0, 0);
+        this.scene.scale(width, moduleDepth, 0.1);
+        this.cube.display();
+        this.scene.popMatrix();
+
+        // Janelas
         const spacing = width / (this.windowsPerFloor + 1);
-        const z = uniformDepth / 2 + 0.06;
+        const z = moduleDepth / 2 + 0.06 + offsetZ;
         for (let floor = 0; floor < floors; floor++) {
             if (isCenter && floor === 0) continue;
             const y = floor * this.floorHeight + this.floorHeight / 2;
@@ -159,25 +179,29 @@ export class MyBuilding extends CGFobject {
         const centerHeight = this.centerFloors * this.floorHeight;
         const sideHeight = this.sideFloors * this.floorHeight;
 
+        // Calcular offset do módulo central
+        const centerModuleDepth = this.moduleDepth * 1.5;
+        const centerOffset = (centerModuleDepth - this.moduleDepth) / 2;
+
         // Módulo central
         this.scene.pushMatrix();
         this.drawModule(this.centerModuleWidth, centerHeight, this.moduleDepth, this.centerFloors, true);
         this.scene.pushMatrix();
-        this.scene.translate(0, centerHeight, 0);
+        this.scene.translate(0, centerHeight, centerOffset); // Mover heliporto para o centro do módulo central
         this.drawHeliport();
         this.scene.popMatrix();
         this.drawEntranceAndSign();
         this.scene.popMatrix();
 
-        // Módulo esquerdo - usar a mesma profundidade e posição Z
+        // Módulo esquerdo - sem recuo, alinhado pela traseira
         this.scene.pushMatrix();
-        this.scene.translate(-this.centerModuleWidth / 2 - this.sideModuleWidth / 2, 0, 0);
+        this.scene.translate(-(this.centerModuleWidth + this.sideModuleWidth) / 2, 0, 0);
         this.drawModule(this.sideModuleWidth, sideHeight, this.moduleDepth, this.sideFloors, false);
         this.scene.popMatrix();
 
-        // Módulo direito - usar a mesma profundidade e posição Z
+        // Módulo direito - sem recuo, alinhado pela traseira
         this.scene.pushMatrix();
-        this.scene.translate(this.centerModuleWidth / 2 + this.sideModuleWidth / 2, 0, 0);
+        this.scene.translate((this.centerModuleWidth + this.sideModuleWidth) / 2, 0, 0);
         this.drawModule(this.sideModuleWidth, sideHeight, this.moduleDepth, this.sideFloors, false);
         this.scene.popMatrix();
     }
