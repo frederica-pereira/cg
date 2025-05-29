@@ -1,13 +1,13 @@
 
 import {CGFapplication} from '../lib/CGF.js';
-import { MyScene } from './MyScene.js';
-import { MyInterface } from './MyInterface.js';
+import { MyTestScene } from './MyTestScene.js';
+import { MyTestInterface } from './MyTestInterface.js';
 
 function main()
 {
     var app = new CGFapplication(document.body);
-    var myScene = new MyScene();
-    var myInterface = new MyInterface();
+    var myScene = new MyTestScene();
+    var myInterface = new MyTestInterface();
 
     app.init();
 

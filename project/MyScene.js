@@ -3,6 +3,7 @@ import { MyPlane } from "./MyPlane.js";
 import { MySphere } from "./objects/MySphere.js";
 import { MyPanorama } from "./objects/MyPanorama.js";
 import { MyBuilding } from "./objects/MyBuilding.js";
+import { MyTree } from "./objects/MyTree.js";
 
 /**
  * MyScene
@@ -36,14 +37,16 @@ export class MyScene extends CGFscene {
     
     // Textura temporária para janelas
     this.windowTexture = new CGFtexture(this, "textures/window.jpg");
-    
-    // Criar o edifício
+      // Criar o edifício
     this.building = new MyBuilding(this, {
       totalWidth: 20,      // Reduzido para melhor proporção
       sideFloors: 3,
       windowsPerFloor: 2,  // Reduzido para 3 janelas por andar
       windowTexture: this.windowTexture
     });
+
+    // Create the tree
+    this.tree = new MyTree(this, 3); // Tree with 3 pyramids
 
     this.setUpdatePeriod(50);
   }
@@ -157,12 +160,16 @@ export class MyScene extends CGFscene {
     this.applyViewMatrix();
     this.pushMatrix();
 
-    this.axis.display();
-
-    // Levantar tudo para ver melhor
+    this.axis.display();    // Levantar tudo para ver melhor
     this.pushMatrix();
     this.translate(0, 0.1, 0); // levantar um pouco
     this.building.display();
+    this.popMatrix();
+
+    // Display the tree next to the building
+    this.pushMatrix();
+    this.translate(15, 0, 0); // Position the tree to the right of the building
+    this.tree.display();
     this.popMatrix();
 
     this.popMatrix();
