@@ -52,7 +52,9 @@ export class MyHeli extends CGFobject {
     initMaterials() {
         // Disable blending to ensure solid materials
         this.scene.gl.disable(this.scene.gl.BLEND);
-        
+
+        this.heliTexture = new CGFtexture(this.scene, "./textures/textura.jpg");
+
         // Cockpit material (glass/metal)
         this.cockpitMaterial = new CGFappearance(this.scene);
         this.cockpitMaterial.setAmbient(0.2, 0.2, 0.3, 1.0);
@@ -64,7 +66,8 @@ export class MyHeli extends CGFobject {
         this.bodyMaterial = new CGFappearance(this.scene);
         this.bodyMaterial.setAmbient(0.6, 0.2, 0.2, 1.0); // Lighter dark red ambient
         this.bodyMaterial.setDiffuse(0.8, 0.25, 0.25, 1.0); // Lighter dark red diffuse
-        this.bodyMaterial.setSpecular(0.6, 0.6, 0.6, 1.0); // Metallic specular
+        this.bodyMaterial.setSpecular(0.6, 0.6, 0.6, 1.0);
+        this.bodyMaterial.setTexture(this.heliTexture);
         this.bodyMaterial.setShininess(50.0);
         this.bodyMaterial.setTextureWrap('REPEAT', 'REPEAT');
         
@@ -73,6 +76,7 @@ export class MyHeli extends CGFobject {
         this.solidSphereMaterial.setAmbient(0.6, 0.2, 0.2, 1.0); // Lighter dark red ambient
         this.solidSphereMaterial.setDiffuse(0.8, 0.25, 0.25, 1.0); // Lighter dark red diffuse
         this.solidSphereMaterial.setSpecular(0.8, 0.8, 0.8, 1.0); // Bright metallic highlights
+        this.solidSphereMaterial.setTexture(this.heliTexture);
         this.solidSphereMaterial.setShininess(60.0);
         
         // Rotor material (metal)
