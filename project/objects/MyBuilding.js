@@ -2,6 +2,7 @@ import { CGFappearance, CGFobject, CGFtexture } from '../../lib/CGF.js';
 import { MyWindow } from './MyWindow.js';
 import { MyUnitCube } from './MyUnitCube.js';
 import { MyCircle } from './MyCircle.js';
+import { MyDoor } from './MyDoor.js';
 
 /**
  * MyBuilding - representa o edifício dos bombeiros
@@ -28,6 +29,7 @@ export class MyBuilding extends CGFobject {
         // Objetos base
         this.cube = new MyUnitCube(scene);
         this.window = new MyWindow(scene, this.windowTexture);
+        this.door = new MyDoor(scene, this.windowTexture); // Usar a mesma textura da janela
         this.circle = new MyCircle(scene, 50);
 
         // Materiais
@@ -172,7 +174,23 @@ export class MyBuilding extends CGFobject {
     }
 
     drawEntranceAndSign() { 
-        // Método vazio por agora - pode implementar depois
+        // Calcular offset do módulo central para posicionar a porta corretamente
+        const centerModuleDepth = this.moduleDepth * 1.5;
+        const centerOffset = (centerModuleDepth - this.moduleDepth) / 2;
+        
+        // Porta principal no térreo do módulo central
+        this.scene.pushMatrix();
+        
+        // Posicionar porta no centro da parede frontal, no térreo
+        const doorZ = centerModuleDepth / 2 + centerOffset + 0.08;
+        const doorY = this.floorHeight * 0.5; // Centrada no térreo
+        
+        this.scene.translate(0, doorY, doorZ);
+        this.scene.scale(0.8, 0.8, 1); // Tamanho apropriado para a porta
+        
+        this.door.display();
+        
+        this.scene.popMatrix();
     }
 
     display() {
