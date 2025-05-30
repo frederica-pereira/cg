@@ -9,9 +9,12 @@ import { MyForest } from "./objects/MyForest.js";
 import { MyTree } from "./objects/MyTree.js";
 import { MyCone } from "./objects/MyCone.js";
 import { MyPyramid } from "./objects/MyPyramid.js";
+import { MyHeli } from "./objects/MyHeli.js";
+import { MyCylinder } from "./objects/MyCylinder.js";
+import { MyParallelepiped } from "./objects/MyParallelepiped.js";
 
 /**
- * MyScene - Integração completa: Panorama 360º + Edifício dos Bombeiros
+ * MyScene - Integração completa: Panorama 360º + Edifício dos Bombeiros + Helicóptero
  * @constructor
  */
 export class MyScene extends CGFscene {
@@ -81,6 +84,11 @@ export class MyScene extends CGFscene {
       windowTexture: this.windowTexture,
       signTexture: this.signTexture
     });
+
+    // Criar helicóptero no heliporto do edifício (base pousada no heliporto)
+    // Edifício está em (-15, 0, -15), heliporto no topo do módulo central
+    // Ajustar Y para que a base do helicóptero toque no heliporto
+    this.helicopter = new MyHeli(this, -15, 12.2, -15); // Base pousada no heliporto (Y ajustado para 12.2)
 
     // Criar floresta massiva e densa para parecer natural
     this.forests = [];
@@ -271,6 +279,11 @@ export class MyScene extends CGFscene {
 
   update(t) {
     this.checkKeys();
+    
+    // Update helicopter (convert t from milliseconds to seconds)
+    if (this.helicopter) {
+      this.helicopter.update(t / 1000);
+    }
   }
 
   setDefaultAppearance() {
@@ -314,6 +327,19 @@ export class MyScene extends CGFscene {
     this.translate(-15, 0, -15); // Posição no "canto" do plano
     this.building.display();
     this.popMatrix();
+    
+    // Helicóptero no heliporto (menor e mais acima)
+    if (this.helicopter) {
+      this.pushMatrix();
+      // Posicionar no mesmo local do edifício
+      this.translate(-15, 0, -15);
+      // Subir até o topo do módulo central (4 andares * altura do andar)
+      this.translate(0, 4 * this.building.floorHeight + 0.1, 0);
+      // Escalar para tamanho apropriado
+      this.scale(0.6, 0.6, 0.6);
+      this.helicopter.display();
+      this.popMatrix();
+    }
     
     // Floresta massiva espalhada por todo o terreno (reposicionada para evitar sobreposição com o edifício)
     // Edifício está em (-15, 0, -15) com largura 20, então ocupa de x=-25 a x=-5 e z=-25 a z=-5
