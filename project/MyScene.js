@@ -12,6 +12,8 @@ import { MyPyramid } from "./objects/MyPyramid.js";
 import { MyHeli } from "./objects/MyHeli.js";
 import { MyCylinder } from "./objects/MyCylinder.js";
 import { MyParallelepiped } from "./objects/MyParallelepiped.js";
+import { MyFire } from "./objects/MyFire.js";
+import { MyLake } from "./objects/MyLake.js";
 
 /**
  * MyScene - Integração completa: Panorama 360º + Edifício dos Bombeiros + Helicóptero
@@ -28,14 +30,16 @@ export class MyScene extends CGFscene {
     // Propriedades para teclas F12, etc.
     this.F12 = false;
   }
-  
-  init(application) {
+    init(application) {
     super.init(application);
+
+    // Store app start time for shader animations
+    this.appStartTime = Date.now();
 
     this.initCameras();
     this.initLights();
 
-    // Background color - escuro já que temos panorama
+    // Background color - escuro
     this.gl.clearColor(0.0, 0.0, 0.0, 1.0);
 
     this.gl.clearDepth(100.0);
@@ -117,11 +121,93 @@ export class MyScene extends CGFscene {
       { rows: 3, cols: 7, width: 8, depth: 5 },
       { rows: 4, cols: 8, width: 9, depth: 6 }
     ];
-    
-    // Criar todas as florestas
+      // Criar florestas com configurações variadas
     for (let config of forestConfigs) {
       this.forests.push(new MyForest(this, config.rows, config.cols, config.width, config.depth));
-    }
+    }    // Lago
+    this.lake = new MyLake(this, {
+      radius: 12,
+      segments: 28,
+      irregularity: 0.15,
+      position: { x: 30, y: 0, z: 35 }, 
+      waterLevel: 0.1 
+    });    // Criar focos de incêndio na floresta
+    this.fires = [];    // Adicionar vários focos de incêndio com diferentes tamanhos e intensidades
+    // Large main fire - most dramatic but not taller than trees
+    this.fires.push(new MyFire(this, {
+      fireRadius: 4.5,      // Very wide
+      flameHeight: 2.2,     // Much shorter - about half tree height
+      numFlames: 25,        // Many flames
+      intensity: 1.8
+    }));
+    
+    // Second major fire
+    this.fires.push(new MyFire(this, {
+      fireRadius: 3.8,      // Wide
+      flameHeight: 2.0,     // Shorter
+      numFlames: 22,        // Many flames
+      intensity: 1.6
+    }));
+    
+    // Third major fire
+    this.fires.push(new MyFire(this, {
+      fireRadius: 3.2,      // Wide
+      flameHeight: 1.8,     // Much shorter
+      numFlames: 18,        // More flames
+      intensity: 1.4
+    }));
+    
+    // Medium fires for spreading effect
+    this.fires.push(new MyFire(this, {
+      fireRadius: 2.5,
+      flameHeight: 1.6,     // Ground level fire
+      numFlames: 15,
+      intensity: 1.2
+    }));
+    
+    this.fires.push(new MyFire(this, {
+      fireRadius: 2.8,
+      flameHeight: 1.7,
+      numFlames: 16,
+      intensity: 1.1
+    }));
+    
+    this.fires.push(new MyFire(this, {
+      fireRadius: 2.2,
+      flameHeight: 1.5,
+      numFlames: 12,
+      intensity: 1.0
+    }));
+    
+    // Smaller fires for realistic spread
+    this.fires.push(new MyFire(this, {
+      fireRadius: 1.8,
+      flameHeight: 1.3,     // Low flames
+      numFlames: 10,
+      intensity: 0.9
+    }));
+    
+    this.fires.push(new MyFire(this, {
+      fireRadius: 2.0,
+      flameHeight: 1.4,
+      numFlames: 11,
+      intensity: 0.8
+    }));
+    
+    // Additional small fires for more dramatic effect
+    this.fires.push(new MyFire(this, {
+      fireRadius: 1.5,
+      flameHeight: 1.2,     // Very low flames
+      numFlames: 8,
+      intensity: 0.7
+    }));
+    
+    this.fires.push(new MyFire(this, {
+      fireRadius: 1.6,
+      flameHeight: 1.3,
+      numFlames: 9,
+      intensity: 0.8
+    }));
 
     this.setUpdatePeriod(50);
   }
@@ -142,15 +228,14 @@ export class MyScene extends CGFscene {
     this.lights[1].enable();
     this.lights[1].update();
   }
-  
-  initCameras() {
-    // Camera posicionada para ver bem o edifício e panorama
+    initCameras() {
+    // Camera positioned to see all key elements: building, helicopter, lake, forest, and fires
     this.camera = new CGFcamera(
-      1.0,  // field of view para boa experiência panorâmica
+      1.2,  // wider field of view to see more elements
       0.1,  // near plane
       1000, // far plane
-      vec3.fromValues(25, 8, 20),   // position inicial - boa vista do edifício
-      vec3.fromValues(0, 5, 0)      // target - centro do edifício
+      vec3.fromValues(15, 12, 25),   // elevated position for better overview
+      vec3.fromValues(5, 2, 5)       // target between building and lake area
     );
   }
 
@@ -366,12 +451,42 @@ export class MyScene extends CGFscene {
       { x: -35, z: -35 }, { x: 45, z: 25 },   { x: -45, z: 25 },
       { x: 40, z: -30 },  { x: -40, z: -30 }
     ];
-    
-    // Renderizar todas as florestas nas posições seguras
+      // Renderizar todas as florestas nas posições seguras
     for (let i = 0; i < this.forests.length && i < forestPositions.length; i++) {
       this.pushMatrix();
       this.translate(forestPositions[i].x, 0, forestPositions[i].z);
       this.forests[i].display();
+      this.popMatrix();
+    }
+    
+    // Renderizar lago com animação de água
+    if (this.lake) {
+      this.lake.display();
+    }      // Renderizar focos de incêndio na floresta
+    const firePositions = [
+      // Fires in right side forests (x > 0)
+      { x: 17, z: 12 },   
+      { x: 23, z: 7 },    
+      { x: 32, z: 17 },   
+      { x: 37, z: -3 },  
+      
+      // Fires in upper forests (z > 0)
+      { x: 3, z: 22 },    
+      { x: -7, z: 27 },  
+      
+      // Fires in left distant forests (x < -30)
+      { x: -35, z: 5 },   
+      { x: -39, z: 4 },  
+      
+      // Fires in lower distant forests (z < -30)
+      { x: 30, z: -27 }, 
+      { x: 27, z: -20 } 
+    ];
+    
+    for (let i = 0; i < this.fires.length && i < firePositions.length; i++) {
+      this.pushMatrix();
+      this.translate(firePositions[i].x, 0, firePositions[i].z);
+      this.fires[i].display();
       this.popMatrix();
     }
     
