@@ -4,24 +4,24 @@
 up202207986 - Miguel Sousa
 ### Screenshots
 
-![Screenshot 1](screenshots/cg-t05g12-1.png)
+![Screenshot 1](screenshots/project-t05g12-1.png)
 Panorama
 
-![Screenshot 2](screenshots/cg-t05g12-2.png)
+![Screenshot 2](screenshots/project-t05g12-2.png)
 Fire-fighters Building
 
-![Screenshot 3](screenshots/cg-t05g12-3.png)
+![Screenshot 3](screenshots/project-t05g12-3.png)
 Forest
 
-![Screenshot 4](screenshots/cg-t05g12-4.png)
+![Screenshot 4](screenshots/project-t05g12-4.png)
 Helicopter
 
-![Screenshot 5](screenshots/cg-t05g12-5.png)
+![Screenshot 5](screenshots/project-t05g12-5.png)
 Helicopter Controls
 
-![Screenshot 5](screenshots/cg-t05g12-6.png)
+![Screenshot 5](screenshots/project-t05g12-6.png)
 Water and fire
 
-![Screenshot 6](screenshots/cg-t05g12-7.png)
+![Screenshot 6](screenshots/project-t05g12-7.png)
 Shaders and animation
 
