@@ -172,11 +172,11 @@ export class MyHeli extends CGFobject {
     land() {
         if (this.state === 'flying') {
             this.state = 'landing';
-            this.autoLanding = true;
-            this.landingTarget = { ...this.initialPosition };
+            this.autoLanding = false;
+            this.landingTarget = { x: this.position.x, y: 1.2, z: this.position.z };
             this.speed = 0;
             this.velocity = { x: 0, y: 0, z: 0 };
-            console.log("Landing initiated - returning to heliport");
+            console.log("Landing initiated - descending to y=1");
         }
     }
     
@@ -221,33 +221,18 @@ export class MyHeli extends CGFobject {
                 break;
                 
             case 'landing':
-                if (this.autoLanding) {
-                    const dx = this.landingTarget.x - this.position.x;
-                    const dz = this.landingTarget.z - this.position.z;
-                    const dist = Math.sqrt(dx * dx + dz * dz);
-                    
-                    if (dist > 1.0) {
-                        // Mover horizontalmente para o heliporto
-                        const speed = 3 * deltaTime;
-                        this.position.x += (dx / dist) * speed;
-                        this.position.z += (dz / dist) * speed;
-                        this.orientation = Math.atan2(-dx, -dz);
-                    } else {
-                        // Próximo do heliporto - descer
-                        this.position.y = Math.max(this.position.y - 4 * deltaTime, this.landingTarget.y);
-                        
-                        if (this.position.y <= this.landingTarget.y) {
-                            this.position = { ...this.landingTarget };
-                            this.state = 'landed';
-                            this.propellerSpeed = 0;
-                            this.autoLanding = false;
-                            this.bucketDeployed = false;
-                            this.tilt = { x: 0, z: 0 };
-                            this.speed = 0;
-                            this.velocity = { x: 0, y: 0, z: 0 };
-                            console.log("Landing complete");
-                        }
-                    }
+                // Desce até ao nível y=1
+                this.position.y = Math.max(this.position.y - 4 * deltaTime, 1.2);
+                if (this.position.y <= 1.2) {
+                    this.position.y = 1.2;
+                    this.state = 'landed';
+                    this.propellerSpeed = 0;
+                    this.autoLanding = false;
+                    this.bucketDeployed = false;
+                    this.tilt = { x: 0, z: 0 };
+                    this.speed = 0;
+                    this.velocity = { x: 0, y: 0, z: 0 };
+                    console.log("Landing complete at y=1");
                 }
                 break;
         }

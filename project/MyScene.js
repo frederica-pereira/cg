@@ -12,6 +12,8 @@ import { MyPyramid } from "./objects/MyPyramid.js";
 import { MyHeli } from "./objects/MyHeli.js";
 import { MyCylinder } from "./objects/MyCylinder.js";
 import { MyParallelepiped } from "./objects/MyParallelepiped.js";
+import { MyLake } from "./objects/MyLake.js";
+import { MyFire } from "./objects/MyFire.js";
 
 /**
  * MyScene - Integração completa: Panorama 360º + Edifício dos Bombeiros + Helicóptero
@@ -110,6 +112,23 @@ export class MyScene extends CGFscene {
     for (let config of forestConfigs) {
       this.forests.push(new MyForest(this, config.rows, config.cols, config.width, config.depth));
     }
+
+    // Criar o lago (exemplo: centro da cena, y=0)
+    this.lake = new MyLake(this, {
+      radius: 12,
+      segments: 28,
+      irregularity: 0.15,
+      position: { x: 30, y: 0, z: 35 }, 
+      waterLevel: 0.1 
+    });    // Criar focos de incêndio na floresta
+    this.fires = [];    // Adicionar vários focos de incêndio com diferentes tamanhos e intensidades
+    // Large main fire - most dramatic but not taller than trees
+    this.fires.push(new MyFire(this, {
+      fireRadius: 4.5,      // Very wide
+      flameHeight: 2.2,     // Much shorter - about half tree height
+      numFlames: 25,        // Many flames
+      intensity: 1.8
+    }));
 
     this.setUpdatePeriod(50);
   }
@@ -315,6 +334,41 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
     
+  
+
+    // Renderizar lago com animação de água
+    if (this.lake) {
+      this.lake.display();
+    }
+
+    // Renderizar focos de incêndio na floresta
+    const firePositions = [
+      // Fires in right side forests (x > 0)
+      { x: 17, z: 12 },   
+      { x: 23, z: 7 },    
+      { x: 32, z: 17 },   
+      { x: 37, z: -3 },  
+      
+      // Fires in upper forests (z > 0)
+      { x: 3, z: 22 },    
+      { x: -7, z: 27 },  
+      
+      // Fires in left distant forests (x < -30)
+      { x: -35, z: 5 },   
+      { x: -39, z: 4 },  
+      
+      // Fires in lower distant forests (z < -30)
+      { x: 30, z: -27 }, 
+      { x: 27, z: -20 } 
+    ];
+
+    for (let i = 0; i < this.fires.length && i < firePositions.length; i++) {
+      this.pushMatrix();
+      this.translate(firePositions[i].x, 0, firePositions[i].z);
+      this.fires[i].display();
+      this.popMatrix();
+    }
+
     this.popMatrix();
   }
 }
