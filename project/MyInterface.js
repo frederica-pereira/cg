@@ -33,7 +33,8 @@ export class MyInterface extends CGFinterface {
             'Heli Turn Left/Right': 'A / D', 
             'Heli Takeoff': 'P',
             'Heli Land': 'L',
-            'Heli Reset': 'R'
+            'Heli Reset': 'R',
+            'Drop Water (Extinguish Fire)': 'O' // <-- Adiciona esta linha
         };
         
         const controlsFolder = this.gui.addFolder('Controls Help');
