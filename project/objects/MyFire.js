@@ -1,4 +1,4 @@
-import { CGFobject, CGFappearance, CGFtexture } from '../../lib/CGF.js';
+import { CGFobject, CGFappearance, CGFtexture, CGFshader } from '../../lib/CGF.js';
 import { MyTriangle } from './MyTriangle.js';
 import { MyTriangleBig } from './MyTriangleBig.js';
 import { MyTriangleSmall } from './MyTriangleSmall.js';
@@ -37,6 +37,7 @@ export class MyFire extends CGFobject {
         
         this.initializeFlames();
         this.initializeMaterials();
+        this.initializeShaders();
     }
     
     initializeFlames() {
@@ -128,6 +129,22 @@ export class MyFire extends CGFobject {
         this.smokeMaterial.setEmission(0.1, 0.1, 0.1, 1.0);
     }
     
+    initializeShaders() {
+        try {
+            // Initialize flame shader
+            this.flameShader = new CGFshader(this.scene.gl, "shaders/flame.vert", "shaders/flame.frag");
+            this.flameShader.setUniformsValues({
+                timeFactor: 0.0,
+                flameIntensity: 1.0,
+                randomOffset: 0.0
+            });
+            this.shadersEnabled = true;
+        } catch (error) {
+            console.warn("Failed to load flame shaders:", error);
+            this.shadersEnabled = false;
+        }
+    }
+    
     display() {
         // Update animation time
         this.time += 0.016;
@@ -136,7 +153,18 @@ export class MyFire extends CGFobject {
         this.scene.gl.enable(this.scene.gl.BLEND);
         this.scene.gl.blendFunc(this.scene.gl.SRC_ALPHA, this.scene.gl.ONE_MINUS_SRC_ALPHA);
         
-        // Render each flame
+        // Use flame shader for animated flames if available
+        if (this.shadersEnabled && this.flameShader) {
+            this.scene.setActiveShader(this.flameShader);
+            
+            // Update shader uniforms
+            this.flameShader.setUniformsValues({
+                timeFactor: this.time * this.animationSpeed,
+                flameIntensity: this.params.intensity
+            });
+        }
+        
+        // Render each flame with shader animation
         for (let i = 0; i < this.flames.length; i++) {
             this.scene.pushMatrix();
             
@@ -157,6 +185,13 @@ export class MyFire extends CGFobject {
             // Animate width as well for more realistic effect
             const widthFlicker = 1.0 + Math.cos(this.time * this.animationSpeed * 2 + this.flameAnimationOffsets[i]) * (this.flickerStrength * 0.5);
             this.scene.scale(size.width * widthFlicker, heightMultiplier, size.width * widthFlicker);
+            
+            // Set random offset for this flame to create variation
+            if (this.shadersEnabled && this.flameShader) {
+                this.flameShader.setUniformsValues({
+                    randomOffset: this.flameAnimationOffsets[i]
+                });
+            }
             
             // Select material based on flame type and animation
             const flameType = this.flameTypes[i];
@@ -187,10 +222,15 @@ export class MyFire extends CGFobject {
                 }
             }
             
-            // Render the flame triangle
+            // Render the flame triangle with shader animation
             this.flames[i].display();
             
             this.scene.popMatrix();
+        }
+        
+        // Reset to default shader before rendering smoke
+        if (this.shadersEnabled && this.flameShader) {
+            this.scene.setActiveShader(this.scene.defaultShader);
         }
         
         // Add smoke particles above the fire
