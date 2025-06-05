@@ -1,50 +1,53 @@
-import {CGFobject, CGFappearance, CGFtexture} from '../../lib/CGF.js';
+import { CGFobject, CGFappearance, CGFtexture } from '../../lib/CGF.js';
 import { MySphere } from './MySphere.js';
 import { MyCylinder } from './MyCylinder.js';
 import { MyParallelepiped } from './MyParallelepiped.js';
 import { MyCone } from './MyCone.js';
 import { MyCircle } from './MyCircle.js';
 
+/**
+ * MyHeli - Animated helicopter with flight controls and water bucket
+ */
 export class MyHeli extends CGFobject {
     constructor(scene, x = 0, y = 0, z = 0) {
         super(scene);
         
-        // Posição inicial (recebe coordenadas do heliporto)
+        // Initial position (receives heliport coordinates)
         this.position = { x, y, z };
         this.initialPosition = { x, y, z };
         
-        // Orientação e movimento
-        this.orientation = 0;                // Ângulo em torno do eixo Y
+        // Orientation and movement
+        this.orientation = 0;                // Angle around Y axis
         this.velocity = { x: 0, y: 0, z: 0 };
-        this.speed = 0;                      // Norma do vetor velocidade
-        this.maxSpeed = 4;                   // Velocidade máxima reduzida
-        this.acceleration = 0.3;             // Taxa de aceleração (reduzida para suavidade)
-        this.rotationSpeed = 1.5;            // Velocidade de rotação
+        this.speed = 0;                      // Velocity vector magnitude
+        this.maxSpeed = 4;                   // Reduced maximum speed
+        this.acceleration = 0.3;             // Acceleration rate (reduced for smoothness)
+        this.rotationSpeed = 1.5;            // Rotation speed
         
-        // Estado do helicóptero
+        // Helicopter state
         this.state = 'landed';               // landed, flying, landing, takeoff
-        this.cruisingHeight = 12;            // Altura de cruzeiro (relativa à posição inicial)
-        this.speedFactor = 1;                // Fator de velocidade (ajustável pela GUI)
+        this.cruisingHeight = 12;            // Cruising height (relative to initial position)
+        this.speedFactor = 1;                // Speed factor (adjustable via GUI)
         
-        // Animação das hélices
+        // Propeller animation
         this.propellerRotation = 0;
         this.rearPropellerRotation = 0;
-        this.propellerSpeed = 0;             // Velocidade das hélices principais
-        this.maxPropellerSpeed = 15;         // Velocidade máxima das hélices
+        this.propellerSpeed = 0;             // Main propeller speed
+        this.maxPropellerSpeed = 15;         // Maximum propeller speed
         
         // Movement properties
-        this.tilt = { x: 0, z: 0 };         // Inclinação para efeito de movimento
-        this.maxTilt = 0.2;                 // Inclinação máxima reduzida
+        this.tilt = { x: 0, z: 0 };          // Tilt for movement effect
+        this.maxTilt = 0.2;                  // Reduced maximum tilt
         
-        // Auto-pilot para aterragem
+        // Auto-pilot for landing
         this.autoLanding = false;
         this.landingTarget = { x: 0, y: 0, z: 0 };
         
         // Bucket state
         this.hasWater = false;
         this.bucketDeployed = false;
-        this.bucketHeight = -4; // valor inicial para balde recolhido
-        this.deployedBucketHeight = -2.6; // valor para balde totalmente descido (ajusta conforme necessário)
+        this.bucketHeight = -4; // Initial value for retracted bucket
+        this.deployedBucketHeight = -2.6; // Value for fully deployed bucket
         
         this.initComponents();
         this.initMaterials();
@@ -65,7 +68,7 @@ export class MyHeli extends CGFobject {
         // Landing gear
         this.landingSkid = new MyCylinder(this.scene, 8, 1);
         
-        // Bucket
+        // Bucket system
         this.rope = new MyCylinder(this.scene, 8, 1);
         this.basket = new MyCylinder(this.scene, 16, 1);
         this.basketBottom = new MySphere(this.scene, 16, 8, false, 1);
@@ -129,50 +132,59 @@ export class MyHeli extends CGFobject {
         this.basketMaterial.setShininess(20.0);
     }
     
-    // Método para rotação do helicóptero
+    /**
+     * Rotates the helicopter
+     * @param {number} v - Turn value
+     */
     turn(v) {
-        // Atualiza orientação
-        this.orientation += v * this.rotationSpeed * this.speedFactor * 0.01; // menos sensível
-        // Atualiza direção do vetor velocidade mantendo a norma
+        // Update orientation
+        this.orientation += v * this.rotationSpeed * this.speedFactor * 0.01;
+        // Update velocity vector direction maintaining magnitude
         const norm = this.speed;
         this.velocity.x = Math.sin(this.orientation) * norm;
         this.velocity.z = Math.cos(this.orientation) * norm;
     }
     
-    // Método para aceleração/desaceleração
+    /**
+     * Accelerates or decelerates the helicopter
+     * @param {number} v - Acceleration value
+     */
     accelerate(v) {
-        // Atualiza norma do vetor velocidade
+        // Update velocity vector magnitude
         this.speed += v * this.acceleration * this.speedFactor;
-        // Permitir andar para trás (velocidade negativa)
+        // Allow reverse movement (negative speed)
         if (this.speed > this.maxSpeed) this.speed = this.maxSpeed;
-        if (this.speed < -this.maxSpeed/2) this.speed = -this.maxSpeed/2; // Limite para trás (mais lento)
-        // Mantém direção
+        if (this.speed < -this.maxSpeed/2) this.speed = -this.maxSpeed/2; // Limit for reverse (slower)
+        // Maintain direction
         this.velocity.x = Math.sin(this.orientation) * this.speed;
         this.velocity.z = Math.cos(this.orientation) * this.speed;
 
-        // Ajustar velocidade das hélices proporcionalmente à velocidade (usar valor absoluto)
+        // Adjust propeller speed proportionally to velocity (use absolute value)
         const minPropSpeed = this.state === 'flying' ? this.maxPropellerSpeed * 0.3 : 0;
         this.propellerSpeed = Math.max(minPropSpeed, this.maxPropellerSpeed * (Math.abs(this.speed) / this.maxSpeed + 0.3));
 
-        // Aplicar inclinação para frente/trás
+        // Apply forward/backward tilt
         this.tilt.x = -Math.max(-this.maxTilt, Math.min(this.maxTilt, -v * this.maxTilt * 0.5));
         
         console.log(`Accelerating: speed=${this.speed.toFixed(2)}, velocity=(${this.velocity.x.toFixed(2)}, ${this.velocity.z.toFixed(2)})`);
     }
     
-    // Método para subir o helicóptero
+    /**
+     * Initiates helicopter takeoff
+     */
     takeoff() {
         if (this.state === 'landed') {
             this.state = 'takeoff';
-            this.propellerSpeed = this.maxPropellerSpeed * 0.7; // Inicia as hélices
-            this.bucketDeployed = false; // <-- Garante que o balde está recolhido ao levantar voo
-            this.bucketHeight = -4;      // <-- Garante que o balde está recolhido ao levantar voo
-            console.log("Takeoff iniciado");
+            this.propellerSpeed = this.maxPropellerSpeed * 0.7; // Start propellers
+            this.bucketDeployed = false; // Ensure bucket is retracted on takeoff
+            this.bucketHeight = -4;      // Ensure bucket is retracted on takeoff
+            console.log("Takeoff initiated");
         }
     }
 
-    
-    // Método para descer o helicóptero
+    /**
+     * Initiates helicopter landing
+     */
     land() {
         if (this.state === 'flying') {
             this.state = 'landing';
@@ -184,38 +196,42 @@ export class MyHeli extends CGFobject {
         }
     }
     
-    // Método para resetar posição e estado
+    /**
+     * Resets helicopter position and state
+     */
     reset() {
         this.position = { ...this.initialPosition };
-        this.position.y = this.initialPosition.y; // Forçar altura inicial
+        this.position.y = this.initialPosition.y; // Force initial height
         this.orientation = 0;
         this.velocity = { x: 0, y: 0, z: 0 };
         this.speed = 0;
         this.state = 'landed';
         this.propellerSpeed = 0;
         this.tilt = { x: 0, z: 0 };
-        this.bucketDeployed = false; // <-- recolhe o balde
-        this.bucketHeight = -4;      // <-- recolhe o balde
+        this.bucketDeployed = false; // Retract bucket
+        this.bucketHeight = -4;      // Retract bucket
     }
 
-    
-    // Método de atualização
+    /**
+     * Updates helicopter animation and physics
+     * @param {number} deltaTime - Time elapsed since last update
+     */
     update(deltaTime) {
-        // Atualiza rotação das hélices
+        // Update propeller rotation
         this.propellerRotation += this.propellerSpeed * deltaTime;
         this.rearPropellerRotation += this.propellerSpeed * 1.5 * deltaTime;
         
-        // Normalizar rotações
+        // Normalize rotations
         this.propellerRotation %= (2 * Math.PI);
         this.rearPropellerRotation %= (2 * Math.PI);
         
-        // Atualiza posição baseado na velocidade (APENAS quando flying)
+        // Update position based on velocity (ONLY when flying)
         if (this.state === 'flying' && !this.autoLanding) {
             this.position.x += this.velocity.x * deltaTime;
             this.position.z += this.velocity.z * deltaTime;
         }
         
-        // Atualiza altura baseado no estado
+        // Update height based on state
         switch(this.state) {
             case 'takeoff':
                 const targetHeight = this.initialPosition.y + this.cruisingHeight;
@@ -227,7 +243,7 @@ export class MyHeli extends CGFobject {
                 break;
                 
             case 'landing':
-                // Desce até ao nível y=1
+                // Descend to y=1.2 level
                 this.position.y = Math.max(this.position.y - 4 * deltaTime, 1.2);
                 if (this.position.y <= 1.2) {
                     this.position.y = 1.2;
@@ -242,61 +258,63 @@ export class MyHeli extends CGFobject {
                 }
                 break;
             case 'collectingWater':
-                // Desce o helicóptero até o balde tocar na água (y do lago + profundidade do balde)
-                const lakeY = 0.1; // altura da água (ajusta se necessário)
-                const bucketLength = 2; // comprimento do cabo do balde
-                this.bucketDeployed = true; // <-- garantir que o balde está sempre visível neste estado
+                // Lower helicopter until bucket touches water
+                const lakeY = 0.1; // Water height
+                const bucketLength = 2; // Bucket cable length
+                this.bucketDeployed = true; // Ensure bucket is always visible in this state
                 if (this.position.y > lakeY + bucketLength) {
                     this.position.y -= 4 * deltaTime;
                 } else {
-                    // Balde está dentro de água
+                    // Bucket is in water
                     this.position.y = lakeY + bucketLength;
                     this.hasWater = true;
                     this.collectingWater = false;
                     this.state = 'waterCollected';
                     this.bucketDeployed = true;
-                    console.log("Balde cheio de água:", this.hasWater); // <-- TESTE AQUI
+                    console.log("Bucket filled with water:", this.hasWater);
                 }
                 break;
             case 'waterCollected':
                 this.bucketDeployed = true;
-                // Testar sempre que está neste estado
-                console.log("Estado: waterCollected | Balde cheio?", this.hasWater);
+                // Always test when in this state
+                console.log("State: waterCollected | Bucket full?", this.hasWater);
                 break;
             case 'releasingWater':
-                // Anima a água a cair (podes desenhar um cone/cilindro azul temporário)
-                // Após animação, esvazia o balde e volta ao estado flying
+                // Animate water falling (can draw temporary blue cone/cylinder)
+                // After animation, empty bucket and return to flying state
                 this.hasWater = false;
                 this.releasingWater = false;
                 this.state = 'flying';
                 break;
         }
         
-        // Suavizar inclinações
+        // Smooth out tilts
         if (this.state === 'flying') {
             this.tilt.x *= 0.95;
             this.tilt.z *= 0.95;
         }
         
-        // Atualizar altura do balde
+        // Update bucket height
         if (this.bucketDeployed) {
             this.bucketHeight = Math.max(this.bucketHeight - 8 * deltaTime, this.deployedBucketHeight);
         } else {
             this.bucketHeight = Math.min(this.bucketHeight + 8 * deltaTime, -4);
         }
         
-        // Limitar posição para não sair da cena
+        // Limit position to stay within scene bounds
         this.position.x = Math.max(-50, Math.min(50, this.position.x));
         this.position.z = Math.max(-50, Math.min(50, this.position.z));
     }
     
-    // Método para ajustar o fator de velocidade via GUI
+    /**
+     * Sets speed factor via GUI
+     * @param {number} value - Speed multiplier
+     */
     setSpeedFactor(value) {
         this.speedFactor = value;
     }
     
     drawBasketAndRope() {
-
         const ropeLength = Math.abs(this.bucketHeight);
         const ropeThickness = 0.03;
         const ropeStartY = -2.0;
@@ -317,7 +335,7 @@ export class MyHeli extends CGFobject {
         this.basketMaterial.apply();
         this.scene.pushMatrix();
         this.scene.translate(0, basketY, 0);
-        // Adiciona esta linha para rodar o balde para a horizontal:
+        // Rotate bucket to horizontal
         this.scene.rotate(Math.PI / 2, 1, 0, 0);
         this.scene.scale(basketRadius, basketHeight, basketRadius);
         this.basket.display();
@@ -330,9 +348,9 @@ export class MyHeli extends CGFobject {
         this.basketBottom.display();
         this.scene.popMatrix();
 
-        // --- Tampa azul se o balde estiver cheio ---
+        // Blue water lid if bucket is full
         if (this.hasWater) {
-            // Material azul
+            // Blue material
             if (!this.bucketLidMaterial) {
                 this.bucketLidMaterial = new CGFappearance(this.scene);
                 this.bucketLidMaterial.setAmbient(0.1, 0.1, 0.8, 1.0);
@@ -342,15 +360,14 @@ export class MyHeli extends CGFobject {
             }
             this.bucketLidMaterial.apply();
 
-            // Tampa: círculo no topo do balde
+            // Water lid: circle at top of bucket
             if (!this.bucketLid) {
-                // Usa o teu círculo, ou cria um simples
                 this.bucketLid = new MyCircle(this.scene, 20);
             }
             this.scene.pushMatrix();
-            this.scene.translate(0, basketY + basketHeight/2, 0); // topo do balde
+            this.scene.translate(0, basketY + basketHeight/2, 0); // Top of bucket
             this.scene.scale(basketRadius, 1, basketRadius);
-            this.scene.rotate(-Math.PI/2, 1, 0, 0); // para ficar na horizontal
+            this.scene.rotate(-Math.PI/2, 1, 0, 0); // Make horizontal
             this.bucketLid.display();
             this.scene.popMatrix();
         }
@@ -359,11 +376,11 @@ export class MyHeli extends CGFobject {
     display() {
         this.scene.pushMatrix();
 
-        // SEMPRE usar a posição interna do helicóptero
+        // Always use helicopter's internal position
         this.scene.translate(this.position.x, this.position.y, this.position.z);
         this.scene.rotate(this.orientation, 0, 1, 0);
         
-        // Aplicar inclinação baseada no movimento
+        // Apply tilt based on movement
         this.scene.rotate(this.tilt.x, 1, 0, 0);
         this.scene.rotate(this.tilt.z, 0, 0, 1);
 
@@ -415,7 +432,7 @@ export class MyHeli extends CGFobject {
         this.scene.popMatrix();
         this.scene.gl.enable(this.scene.gl.CULL_FACE);
         
-        // Rotor systems
+        // Helicopter subsystems
         this.drawMainRotor();
         this.drawRearRotor();
         this.drawLandingGear();
@@ -518,6 +535,9 @@ export class MyHeli extends CGFobject {
         }
     }
     
+    /**
+     * Initiates water collection process
+     */
     startCollectingWater() {
         if (this.state === 'flying' && !this.hasWater && !this.collectingWater) {
             this.state = 'collectingWater';
@@ -525,10 +545,13 @@ export class MyHeli extends CGFobject {
             this.speed = 0;
             this.velocity = { x: 0, y: 0, z: 0 };
             this.bucketDeployed = true;
-            this.bucketHeight = -4; // <-- começa recolhido, desce normalmente
+            this.bucketHeight = -4; // Start retracted, deploys normally
         }
     }
 
+    /**
+     * Releases water from bucket
+     */
     releaseWater() {
         if (this.hasWater && !this.releasingWater) {
             this.releasingWater = true;

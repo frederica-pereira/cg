@@ -2,7 +2,7 @@ import { CGFobject, CGFappearance } from '../../lib/CGF.js';
 import { MyUnitCube } from './MyUnitCube.js';
 
 /**
- * MyDoor - representa uma porta do edifício
+ * MyDoor - Represents a building door
  */
 export class MyDoor extends CGFobject {
     constructor(scene, doorTexture) {
@@ -10,17 +10,17 @@ export class MyDoor extends CGFobject {
         this.scene = scene;
         this.doorTexture = doorTexture;
 
-        // Objetos base
+        // Base objects
         this.cube = new MyUnitCube(scene);
 
-        // Material da moldura (cinza igual ao edifício)
+        // Frame material (gray matching building)
         this.frameMaterial = new CGFappearance(scene);
         this.frameMaterial.setAmbient(0.6, 0.6, 0.6, 1);
         this.frameMaterial.setDiffuse(0.6, 0.6, 0.6, 1);
         this.frameMaterial.setSpecular(0.1, 0.1, 0.1, 1);
         this.frameMaterial.setShininess(10);
 
-        // Material do vidro/porta (escuro)
+        // Glass/door panel material (dark)
         this.glassMaterial = new CGFappearance(scene);
         this.glassMaterial.setAmbient(0.2, 0.2, 0.2, 1);
         this.glassMaterial.setDiffuse(0.3, 0.3, 0.3, 1);
@@ -30,7 +30,7 @@ export class MyDoor extends CGFobject {
             this.glassMaterial.setTexture(doorTexture);
         }
 
-        // Material do puxador (metálico)
+        // Handle material (metallic)
         this.handleMaterial = new CGFappearance(scene);
         this.handleMaterial.setAmbient(0.7, 0.7, 0.5, 1);
         this.handleMaterial.setDiffuse(0.8, 0.8, 0.6, 1);
@@ -41,21 +41,21 @@ export class MyDoor extends CGFobject {
     display() {
         this.scene.pushMatrix();
 
-        // Moldura externa
+        // Outer frame
         this.frameMaterial.apply();
         this.scene.pushMatrix();
         this.scene.scale(1.2, 2.2, 0.1);
         this.cube.display();
         this.scene.popMatrix();
 
-        // Moldura interna (recesso)
+        // Inner frame (recessed)
         this.scene.pushMatrix();
         this.scene.translate(0, 0, 0.02);
         this.scene.scale(1.1, 2.1, 0.08);
         this.cube.display();
         this.scene.popMatrix();
 
-        // Painel da porta (vidro/madeira)
+        // Door panel (glass/wood)
         this.glassMaterial.apply();
         this.scene.pushMatrix();
         this.scene.translate(0, 0, 0.04);
@@ -63,7 +63,7 @@ export class MyDoor extends CGFobject {
         this.cube.display();
         this.scene.popMatrix();
 
-        // Divisória vertical central
+        // Central vertical divider
         this.frameMaterial.apply();
         this.scene.pushMatrix();
         this.scene.translate(0, 0, 0.05);
@@ -71,10 +71,10 @@ export class MyDoor extends CGFobject {
         this.cube.display();
         this.scene.popMatrix();
 
-        // Puxador
+        // Door handle
         this.handleMaterial.apply();
         this.scene.pushMatrix();
-        this.scene.translate(0.3, 0, 0.08); // Posicionado no lado direito
+        this.scene.translate(0.3, 0, 0.08); // Positioned on right side
         this.scene.scale(0.03, 0.15, 0.08);
         this.cube.display();
         this.scene.popMatrix();

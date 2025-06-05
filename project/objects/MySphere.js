@@ -1,18 +1,17 @@
-import {CGFobject} from '../../lib/CGF.js';
+import { CGFobject } from '../../lib/CGF.js';
 
 /**
- * MySphere
- * @constructor
- * @param scene - Reference to MyScene object
- * @param slices - number of slices around the Y axis
- * @param stacks - number of stacks from equator to each pole
+ * MySphere - Creates a sphere primitive with configurable detail
+ * @param {CGFscene} scene - Reference to MyScene object
+ * @param {number} slices  - Number of slices around the Y axis
+ * @param {number} stacks  - Number of stacks from equator to each pole
  */
 export class MySphere extends CGFobject {
     /**
      * @param {CGFscene} scene
      * @param {number} slices
      * @param {number} stacks
-     * @param {boolean} inverted - se true, inverte as faces (para panoramas)
+     * @param {boolean} inverted - If true, inverts faces (for panoramas)
      */
     constructor(scene, slices, stacks, inverted = false) {
         super(scene);
@@ -37,24 +36,24 @@ export class MySphere extends CGFobject {
         // North pole vertex
         this.vertices.push(0, 1, 0);
         this.normals.push(0, this.inverted ? -1 : 1, 0);
-        this.texCoords.push(0.5, 0); // Changed from 1 to 0
+        this.texCoords.push(0.5, 0); // Top center of texture
 
         // Generate vertices for each stack (excluding poles)
         for (let stack = 1; stack < 2 * this.stacks; stack++) {
-            // Calculate the angle from north pole (0 to PI)
+            // Calculate angle from north pole (0 to PI)
             const phi = stack * stackAngle;
             const y = Math.cos(phi);
             const radiusAtStack = Math.sin(phi);
 
-            for (let slice = 0; slice <= this.slices; slice++) { // Changed < to <= to include the closing vertex
+            for (let slice = 0; slice <= this.slices; slice++) { // Include closing vertex
                 const theta = slice * sliceAngle;
                 const x = radiusAtStack * Math.cos(theta);
                 const z = radiusAtStack * Math.sin(theta);
 
-                // Vertex
+                // Vertex position
                 this.vertices.push(x, y, z);
                 
-                // Normal
+                // Normal vector (inverted if needed)
                 if (this.inverted) {
                     this.normals.push(-x, -y, -z);
                 } else {
@@ -62,8 +61,8 @@ export class MySphere extends CGFobject {
                 }
                 
                 // Texture coordinates
-                const s = slice / this.slices; // Will go from 0 to 1 inclusive
-                const t = stack / (2 * this.stacks); // Changed formula to fix vertical inversion
+                const s = slice / this.slices;       // Horizontal: 0 to 1
+                const t = stack / (2 * this.stacks); // Vertical: corrected formula
                 this.texCoords.push(s, t);
             }
         }
@@ -71,9 +70,9 @@ export class MySphere extends CGFobject {
         // South pole vertex
         this.vertices.push(0, -1, 0);
         this.normals.push(0, this.inverted ? 1 : -1, 0);
-        this.texCoords.push(0.5, 1); // Changed from 0 to 1
+        this.texCoords.push(0.5, 1); // Bottom center of texture
 
-        // Generate indices
+        // Generate triangle indices
 
         // North pole triangles
         for (let slice = 0; slice < this.slices; slice++) {
@@ -94,11 +93,11 @@ export class MySphere extends CGFobject {
                 const nextNext = currentNext + 1;
 
                 if (this.inverted) {
-                    // Inverted winding
+                    // Inverted winding order
                     this.indices.push(current, next, currentNext);
                     this.indices.push(next, nextNext, currentNext);
                 } else {
-                    // Normal winding
+                    // Normal winding order
                     this.indices.push(current, currentNext, next);
                     this.indices.push(next, currentNext, nextNext);
                 }

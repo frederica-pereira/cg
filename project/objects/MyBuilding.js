@@ -5,35 +5,35 @@ import { MyCircle } from './MyCircle.js';
 import { MyDoor } from './MyDoor.js';
 
 /**
- * MyBuilding - representa o edifício dos bombeiros
+ * MyBuilding - Fire station building representation
  */
 export class MyBuilding extends CGFobject {
     constructor(scene, params) {
         super(scene);
         this.scene = scene;
 
-        // Parâmetros do edifício
+        // Building parameters
         this.totalWidth = params.totalWidth || 30;
         this.sideFloors = params.sideFloors || 3;
         this.windowsPerFloor = params.windowsPerFloor || 3;
         this.windowTexture = params.windowTexture;
-        this.signTexture = params.signTexture; // Nova textura para a placa
+        this.signTexture = params.signTexture; // Sign texture
         this.buildingColor = [0.9, 0.9, 0.9];
 
-        // Calcular dimensões dos módulos - profundidade mais quadrada
+        // Calculate module dimensions - squarer depth
         this.centerModuleWidth = this.totalWidth * 0.4;
         this.sideModuleWidth = this.totalWidth * 0.3;
-        this.moduleDepth = this.centerModuleWidth * 0.6; // Ajustado para ficar mais quadrado
+        this.moduleDepth = this.centerModuleWidth * 0.6; // Square proportions
         this.floorHeight = this.centerModuleWidth * 0.25;
         this.centerFloors = this.sideFloors + 1;
 
-        // Objetos base
+        // Base objects
         this.cube = new MyUnitCube(scene);
         this.window = new MyWindow(scene, this.windowTexture);
-        this.door = new MyDoor(scene, this.windowTexture); // Usar a mesma textura da janela
+        this.door = new MyDoor(scene, this.windowTexture); // Same texture as windows
         this.circle = new MyCircle(scene, 50);
 
-        // Materiais
+        // Materials setup
         this.buildingMaterial = new CGFappearance(scene);
         this.buildingMaterial.setAmbient(0.6, 0.6, 0.6, 1);
         this.buildingMaterial.setDiffuse(0.6, 0.6, 0.6, 1);
@@ -50,7 +50,7 @@ export class MyBuilding extends CGFobject {
         this.redMaterial.setAmbient(0.8, 0.1, 0.1, 1);
         this.redMaterial.setDiffuse(0.8, 0.1, 0.1, 1);
 
-        // Material para a placa com textura
+        // Sign material with texture
         this.signMaterial = new CGFappearance(scene);
         this.signMaterial.setAmbient(0.8, 0.8, 0.8, 1);
         this.signMaterial.setDiffuse(0.9, 0.9, 0.9, 1);
@@ -67,41 +67,41 @@ export class MyBuilding extends CGFobject {
         this.scene.pushMatrix();
         this.buildingMaterial.apply();
 
-        // Usar profundidade específica - maior para o módulo central
+        // Use specific depth - larger for center module
         const moduleDepth = isCenter ? this.moduleDepth * 1.5 : this.moduleDepth;
         
-        // Para o módulo central, ajustar posição para alinhar parede traseira
+        // Adjust position for center module to align back wall
         const offsetZ = isCenter ? (moduleDepth - this.moduleDepth) / 2 : 0;
 
-        // Parede frontal
+        // Front wall
         this.scene.pushMatrix();
         this.scene.translate(0, height / 2, moduleDepth / 2 + offsetZ);
         this.scene.scale(width, height, 0.1);
         this.cube.display();
         this.scene.popMatrix();
 
-        // Parede traseira - mantém posição fixa
+        // Back wall
         this.scene.pushMatrix();
         this.scene.translate(0, height / 2, -this.moduleDepth / 2);
         this.scene.scale(width, height, 0.1);
         this.cube.display();
         this.scene.popMatrix();
 
-        // Parede esquerda
+        // Left wall
         this.scene.pushMatrix();
         this.scene.translate(-width / 2, height / 2, offsetZ);
         this.scene.scale(0.1, height, moduleDepth);
         this.cube.display();
         this.scene.popMatrix();
 
-        // Parede direita
+        // Right wall
         this.scene.pushMatrix();
         this.scene.translate(width / 2, height / 2, offsetZ);
         this.scene.scale(0.1, height, moduleDepth);
         this.cube.display();
         this.scene.popMatrix();
 
-        // Telhado
+        // Roof
         this.scene.pushMatrix();
         this.scene.translate(0, height + 0.05, offsetZ);
         this.scene.rotate(Math.PI / 2, 1, 0, 0);
@@ -109,11 +109,11 @@ export class MyBuilding extends CGFobject {
         this.cube.display();
         this.scene.popMatrix();
 
-        // Janelas
+        // Windows
         const spacing = width / (this.windowsPerFloor + 1);
         const z = moduleDepth / 2 + 0.06 + offsetZ;
         for (let floor = 0; floor < floors; floor++) {
-            if (isCenter && floor === 0) continue;
+            if (isCenter && floor === 0) continue; // Skip ground floor for center module
             const y = floor * this.floorHeight + this.floorHeight / 2;
             for (let w = 0; w < this.windowsPerFloor; w++) {
                 const x = (w - (this.windowsPerFloor - 1) / 2) * spacing * 1.4;
@@ -130,14 +130,14 @@ export class MyBuilding extends CGFobject {
     drawHeliport() {
         const size = this.centerModuleWidth * 0.6;
         const hSize = size * 0.4;
-        // Círculos mais finos - aumentando a diferença entre raios
-        const outerRadius = size * 0.45; // Círculo vermelho 
-        const innerRadius = size * 0.35; // Círculo cinza (mais próximo do externo = anel mais fino)
+        // Thin circles
+        const outerRadius = size * 0.45; // Red circle
+        const innerRadius = size * 0.35; // Gray circle
 
         this.scene.pushMatrix();
-        this.scene.translate(0, 0.2, 0); // Bem acima do telhado
+        this.scene.translate(0, 0.2, 0); // Above roof
 
-        // Círculo vermelho grande (base do anel)
+        // Large red circle (ring base)
         this.scene.pushMatrix();
         this.scene.rotate(-Math.PI / 2, 1, 0, 0);
         this.scene.scale(outerRadius, outerRadius, 1);
@@ -145,36 +145,36 @@ export class MyBuilding extends CGFobject {
         this.circle.display();
         this.scene.popMatrix();
 
-        // Círculo cinza maior por cima (para criar anel mais fino)
+        // Larger gray circle on top
         this.scene.pushMatrix();
-        this.scene.translate(0, 0.01, 0); // Ligeiramente acima do círculo vermelho
+        this.scene.translate(0, 0.01, 0); // Slightly above red circle
         this.scene.rotate(-Math.PI / 2, 1, 0, 0);
         this.scene.scale(innerRadius, innerRadius, 1);
-        this.buildingMaterial.apply(); // Usar material cinza do edifício
+        this.buildingMaterial.apply(); // Building gray material
         this.circle.display();
         this.scene.popMatrix();
 
-        // Letra H vermelha no centro (mesma grossura do anel)
-        const ringThickness = (outerRadius - innerRadius); // Grossura do anel vermelho
+        // Red H letter in center (same thickness as ring)
+        const ringThickness = (outerRadius - innerRadius); // Red ring thickness
         this.scene.pushMatrix();
         this.scene.translate(0, 0.02, 0);
         this.redMaterial.apply();
 
-        // H esquerda
+        // H left side
         this.scene.pushMatrix();
         this.scene.translate(-hSize / 5, 0, 0);
         this.scene.scale(ringThickness, 0.05, hSize * 0.7);
         this.cube.display();
         this.scene.popMatrix();
 
-        // H direita
+        // H right side
         this.scene.pushMatrix();
         this.scene.translate(hSize / 5, 0, 0);
         this.scene.scale(ringThickness, 0.05, hSize * 0.7);
         this.cube.display();
         this.scene.popMatrix();
 
-        // H meio
+        // H center bar
         this.scene.pushMatrix();
         this.scene.scale(hSize * 0.35, 0.05, ringThickness);
         this.cube.display();
@@ -185,40 +185,38 @@ export class MyBuilding extends CGFobject {
     }
 
     drawEntranceAndSign() { 
-        // Calcular offset do módulo central para posicionar a porta corretamente
+        // Calculate center module offset for correct door positioning
         const centerModuleDepth = this.moduleDepth * 1.5;
         const centerOffset = (centerModuleDepth - this.moduleDepth) / 2;
         
-        // Porta principal no térreo do módulo central
+        // Main door on ground floor of center module
         this.scene.pushMatrix();
         
-        // Posicionar porta no centro da parede frontal, no térreo
+        // Position door at center of front wall, ground floor
         const doorZ = centerModuleDepth / 2 + centerOffset + 0.08;
-        const doorY = this.floorHeight * 0.5; // Centrada no térreo
+        const doorY = this.floorHeight * 0.5; // Centered on ground floor
         
         this.scene.translate(0, doorY, doorZ);
-        this.scene.scale(0.8, 0.8, 1); // Tamanho apropriado para a porta
+        this.scene.scale(0.8, 0.8, 1); // Appropriate door size
         
         this.door.display();
         
         this.scene.popMatrix();
 
-        // Placa "BOMBEIROS" acima da porta
+        // "BOMBEIROS" sign above door
         this.scene.pushMatrix();
         
-        const signY = this.floorHeight * 1.15; // Mais acima da porta
-        const signZ = doorZ + 0.02; // Ligeiramente à frente da porta
+        const signY = this.floorHeight * 1.15; // Above door
+        const signZ = doorZ + 0.02; // Slightly in front of door
         
         this.scene.translate(0, signY, signZ);
         
-        // Placa "BOMBEIROS" com letras bem gordas
+        // "BOMBEIROS" sign with thick letters
         this.scene.pushMatrix();
         this.signMaterial.apply();
-        this.scene.scale(2.6, 0.8, 0.08); // Reduzido ainda mais de 3.2 para 2.6
+        this.scene.scale(2.6, 0.8, 0.08);
         this.cube.display();
         this.scene.popMatrix();
-        
-        // Não precisa mais dos retângulos simulados se a textura estiver carregada
         
         this.scene.popMatrix();
     }
@@ -227,27 +225,27 @@ export class MyBuilding extends CGFobject {
         const centerHeight = this.centerFloors * this.floorHeight;
         const sideHeight = this.sideFloors * this.floorHeight;
 
-        // Calcular offset do módulo central
+        // Calculate center module offset
         const centerModuleDepth = this.moduleDepth * 1.5;
         const centerOffset = (centerModuleDepth - this.moduleDepth) / 2;
 
-        // Módulo central
+        // Center module
         this.scene.pushMatrix();
         this.drawModule(this.centerModuleWidth, centerHeight, this.moduleDepth, this.centerFloors, true);
         this.scene.pushMatrix();
-        this.scene.translate(0, centerHeight, centerOffset); // Mover heliporto para o centro do módulo central
+        this.scene.translate(0, centerHeight, centerOffset); // Move heliport to center module center
         this.drawHeliport();
         this.scene.popMatrix();
         this.drawEntranceAndSign();
         this.scene.popMatrix();
 
-        // Módulo esquerdo - sem recuo, alinhado pela traseira
+        // Left module - no recess, aligned by back
         this.scene.pushMatrix();
         this.scene.translate(-(this.centerModuleWidth + this.sideModuleWidth) / 2, 0, 0);
         this.drawModule(this.sideModuleWidth, sideHeight, this.moduleDepth, this.sideFloors, false);
         this.scene.popMatrix();
 
-        // Módulo direito - sem recuo, alinhado pela traseira
+        // Right module - no recess, aligned by back
         this.scene.pushMatrix();
         this.scene.translate((this.centerModuleWidth + this.sideModuleWidth) / 2, 0, 0);
         this.drawModule(this.sideModuleWidth, sideHeight, this.moduleDepth, this.sideFloors, false);

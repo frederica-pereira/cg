@@ -1,6 +1,9 @@
-import {CGFobject} from '../../lib/CGF.js';
+import { CGFobject } from '../../lib/CGF.js';
 import { MyTree } from './MyTree.js';
 
+/**
+ * MyForest - Creates a forest with randomly positioned and varied trees
+ */
 export class MyForest extends CGFobject {
     constructor(scene, rows = 3, columns = 4, forestWidth = 10, forestDepth = 8) {
         super(scene);
@@ -14,9 +17,9 @@ export class MyForest extends CGFobject {
         this.spacingX = this.forestWidth / (this.columns - 1);
         this.spacingZ = this.forestDepth / (this.rows - 1);
             
-        // Para LOD
-        this.maxDistance = 100;  // Distância máxima para renderizar com detalhes
-        this.midDistance = 50;   // Distância para começar a simplificar
+        // LOD (Level of Detail) distances
+        this.maxDistance = 100;  // Maximum distance to render with details
+        this.midDistance = 50;   // Distance to start simplifying
         
         // Generate the forest with random trees
         this.generateForest();
@@ -31,11 +34,11 @@ export class MyForest extends CGFobject {
             this.treePositions[row] = [];
             
             for (let col = 0; col < this.columns; col++) {
-                // Calculate base position in the grid
+                // Calculate base position in grid
                 let baseX = col * this.spacingX - (this.forestWidth / 2);
                 let baseZ = row * this.spacingZ - (this.forestDepth / 2);
                 
-                // Add random offset to position (within 30% of spacing)
+                // Add random offset to position
                 let offsetRange = Math.min(this.spacingX, this.spacingZ) * 0.3;
                 let offsetX = (Math.random() - 0.5) * offsetRange;
                 let offsetZ = (Math.random() - 0.5) * offsetRange;
@@ -43,7 +46,7 @@ export class MyForest extends CGFobject {
                 let finalX = baseX + offsetX;
                 let finalZ = baseZ + offsetZ;
                 
-                // Store position
+                // Store final position
                 this.treePositions[row][col] = { x: finalX, z: finalZ };
                 
                 // Generate random tree parameters
@@ -60,7 +63,7 @@ export class MyForest extends CGFobject {
             // Random tilt: 0 to 15 degrees
             tiltAngle: Math.random() * 15,
             
-            // Random axis (50% chance for each)
+            // Random tilt axis (50% chance for each)
             tiltAxis: Math.random() > 0.5 ? 'X' : 'Z',
             
             // Random trunk radius: 0.2 to 0.8
@@ -78,7 +81,10 @@ export class MyForest extends CGFobject {
         };
     }
     
-    // Calcula a distância do centro da floresta até a câmera
+    /**
+     * Calculates distance from forest center to camera
+     * @returns {number} Distance to camera
+     */
     getDistanceToCamera() {
         const forestCenter = {
             x: this.scene.camera.position[0],
@@ -93,21 +99,24 @@ export class MyForest extends CGFobject {
         );
     }
     
-    // Verifica se a floresta está no campo de visão
+    /**
+     * Checks if forest is within view frustum
+     * @returns {boolean} True if forest should be rendered
+     */
     isInFrustum() {
-        // Implementação básica - se estiver muito longe, não renderiza
+        // Basic implementation
         return this.getDistanceToCamera() < this.maxDistance;
     }
     
     display() {
-        // Se estiver fora do frustum, não renderiza
+        // Skip rendering if outside frustum
         if (!this.isInFrustum()) {
             return;
         }
         
-        // Calcula o nível de detalhe baseado na distância
+        // Calculate detail level based on distance
         const distance = this.getDistanceToCamera();
-        const skipFactor = distance > this.midDistance ? 2 : 1;  // Renderiza menos árvores se estiver longe
+        const skipFactor = distance > this.midDistance ? 2 : 1;  // Render fewer trees when far
         
         for (let row = 0; row < this.rows; row += skipFactor) {
             for (let col = 0; col < this.columns; col += skipFactor) {
@@ -117,12 +126,12 @@ export class MyForest extends CGFobject {
                 let pos = this.treePositions[row][col];
                 this.scene.translate(pos.x, 0, pos.z);
                 
-                // Se estiver longe, usa uma escala maior para compensar menos árvores
+                // Scale up when far to compensate for fewer trees
                 if (skipFactor > 1) {
                     this.scene.scale(1.5, 1.5, 1.5);
                 }
                 
-                // Display the tree
+                // Render the tree
                 this.trees[row][col].display();
                 
                 this.scene.popMatrix();

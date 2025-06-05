@@ -2,37 +2,37 @@ import { CGFobject, CGFappearance } from '../../lib/CGF.js';
 import { MySphere } from './MySphere.js';
 
 /**
- * MyPanorama - panorama 360º usando esfera invertida
+ * MyPanorama - 360° panorama using inverted sphere
  */
 export class MyPanorama extends CGFobject {
     /**
-     * @param {CGFscene} scene - A cena CGF
-     * @param {CGFtexture} texture - Textura panorâmica equirretangular
+     * @param {CGFscene} scene - The CGF scene
+     * @param {CGFtexture} texture - Equirectangular panoramic texture
      */
     constructor(scene, texture) {
         super(scene);
         this.scene = scene;
         this.texture = texture;
 
-        // Criar esfera invertida para panorama usando seu MySphere
-        // Mais detalhes para panorama suave
-        this.sphere = new MySphere(scene, 32, 16, true); // 32 slices, 16 stacks, invertida
+        // Create inverted sphere for panorama using MySphere
+        // More details for smooth panorama
+        this.sphere = new MySphere(scene, 32, 16, true); // 32 slices, 16 stacks, inverted
 
-        // Material apenas com componente emissiva (conforme guião)
+        // Material with only emissive component (as per guide)
         this.material = new CGFappearance(scene);
-        this.material.setAmbient(0, 0, 0, 1);        // Sem ambiente
-        this.material.setDiffuse(0, 0, 0, 1);        // Sem difusa
-        this.material.setSpecular(0, 0, 0, 1);       // Sem especular
-        this.material.setEmission(0.8, 0.8, 0.8, 1); // Emissiva cinza para teste
+        this.material.setAmbient(0, 0, 0, 1);        // No ambient
+        this.material.setDiffuse(0, 0, 0, 1);        // No diffuse
+        this.material.setSpecular(0, 0, 0, 1);       // No specular
+        this.material.setEmission(0.8, 0.8, 0.8, 1); // Gray emissive for testing
         this.material.setShininess(1);
-        
-        // Aplicar a textura panorâmica se existir
+
+        // Apply panoramic texture if it exists
         if (this.texture) {
             this.material.setTexture(this.texture);
-            this.material.setEmission(1, 1, 1, 1); // Branco total se tiver textura
+            this.material.setEmission(1, 1, 1, 1);   // Full white if texture exists
         }
 
-        // Material de teste (sem textura) - cor visível
+        // Test material
         this.testMaterial = new CGFappearance(scene);
         this.testMaterial.setAmbient(0.2, 0.4, 0.8, 1);
         this.testMaterial.setDiffuse(0.2, 0.4, 0.8, 1);
@@ -42,20 +42,19 @@ export class MyPanorama extends CGFobject {
     display() {
         this.scene.pushMatrix();
 
-        // Mover panorama para a posição da câmera (ilusão de infinito)
+        // Move panorama to camera position (infinity illusion)
         const cameraPos = this.scene.camera.position;
         this.scene.translate(cameraPos[0], cameraPos[1], cameraPos[2]);
 
-        // Usar material de teste se não tiver textura
+        // Use test material if no texture available
         if (this.texture) {
             this.material.apply();
         } else {
             this.testMaterial.apply();
         }
-        
-        // Desenhar esfera com raio de 200 unidades (conforme guião)
+
+        // Draw sphere with 200 unit radius (as per guide)
         this.scene.scale(200, 200, 200);
-        
         this.sphere.display();
 
         this.scene.popMatrix();

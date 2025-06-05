@@ -1,19 +1,22 @@
-import {CGFobject, CGFappearance, CGFtexture} from '../../lib/CGF.js';
+import { CGFobject, CGFappearance, CGFtexture } from '../../lib/CGF.js';
 import { MyTriangle } from './MyTriangle.js';
 import { MyTriangleBig } from './MyTriangleBig.js';
 import { MyTriangleSmall } from './MyTriangleSmall.js';
 
+/**
+ * MyFire - Creates an animated fire effect using triangular flames
+ */
 export class MyFire extends CGFobject {
     constructor(scene, params = {}) {
         super(scene);
         
-        // Default parameters
+        // Default fire parameters
         const defaults = {
-            fireRadius: 1.0,        // Radius of the fire area
-            flameHeight: 2.0,       // Maximum height of flames
-            numFlames: 8,           // Number of flame triangles
-            intensity: 1.0,         // Fire intensity
-            position: { x: 0, y: 0, z: 0 } // Fire position
+            fireRadius: 1.0,                  // Radius of the fire area
+            flameHeight: 2.0,                 // Maximum height of flames
+            numFlames: 8,                     // Number of flame triangles
+            intensity: 1.0,                   // Fire intensity
+            position: { x: 0, y: 0, z: 0 }    // Fire position
         };
         
         // Merge provided parameters with defaults
@@ -24,7 +27,7 @@ export class MyFire extends CGFobject {
         this.animationSpeed = 2.0; // Speed of flame animation
         this.flickerStrength = 0.3; // How much flames flicker
         
-        // Create flame triangles with different types
+        // Flame data arrays
         this.flames = [];
         this.flameTypes = []; // Track which triangle type each flame uses
         this.flamePositions = [];
@@ -38,7 +41,7 @@ export class MyFire extends CGFobject {
     
     initializeFlames() {
         for (let i = 0; i < this.params.numFlames; i++) {
-            // Randomly choose triangle type based on position and size
+            // Randomly choose triangle type based on probability
             const rand = Math.random();
             let triangleType;
             
@@ -51,14 +54,14 @@ export class MyFire extends CGFobject {
                 triangleType = 'medium';
                 this.flames.push(new MyTriangle(this.scene));
             } else {
-                // 30% - Use MyTriangleSmall for small flames and embers
+                // 30% - Use MyTriangleSmall for small flames
                 triangleType = 'small';
                 this.flames.push(new MyTriangleSmall(this.scene));
             }
             
             this.flameTypes.push(triangleType);
             
-            // Calculate position in a circle around the fire center with some randomness
+            // Position flames in a circle with random offset
             const angle = (i / this.params.numFlames) * 2 * Math.PI + (Math.random() - 0.5) * 0.5;
             const radius = Math.random() * this.params.fireRadius;
             
@@ -68,10 +71,10 @@ export class MyFire extends CGFobject {
                 z: Math.sin(angle) * radius
             });
             
-            // Random rotation around Y axis for more natural look
+            // Random rotation around Y axis for natural look
             this.flameRotations.push(Math.random() * 360);
             
-            // Flame size varies based on triangle type
+            // Size varies based on triangle type
             let sizeMultiplier;
             if (triangleType === 'big') {
                 sizeMultiplier = 0.8 + Math.random() * 0.4; 
@@ -86,7 +89,7 @@ export class MyFire extends CGFobject {
                 height: sizeMultiplier  // Height based on triangle type
             });
             
-            // Random animation offset for each flame
+            // Random animation timing offset
             this.flameAnimationOffsets.push(Math.random() * Math.PI * 2);
         }
     }
@@ -126,14 +129,14 @@ export class MyFire extends CGFobject {
     }
     
     display() {
-        // Update time for animation 
+        // Update animation time
         this.time += 0.016;
         
-        // Enable blending for transparency effects
+        // Enable transparency blending for fire effects
         this.scene.gl.enable(this.scene.gl.BLEND);
         this.scene.gl.blendFunc(this.scene.gl.SRC_ALPHA, this.scene.gl.ONE_MINUS_SRC_ALPHA);
         
-        // Display flames
+        // Render each flame
         for (let i = 0; i < this.flames.length; i++) {
             this.scene.pushMatrix();
             
@@ -146,16 +149,16 @@ export class MyFire extends CGFobject {
                 Math.sin(this.time * this.animationSpeed + this.flameAnimationOffsets[i]) * 15;
             this.scene.rotate(animatedRotation * Math.PI / 180, 0, 1, 0);
             
-            // Scale the flame with animated flickering
+            // Scale flame with animated flickering
             const size = this.flameSizes[i];
             const flickerFactor = 1.0 + Math.sin(this.time * this.animationSpeed * 1.5 + this.flameAnimationOffsets[i]) * this.flickerStrength;
             const heightMultiplier = this.params.flameHeight * size.height * this.params.intensity * flickerFactor;
             
-            // Add some width animation too
+            // Animate width as well for more realistic effect
             const widthFlicker = 1.0 + Math.cos(this.time * this.animationSpeed * 2 + this.flameAnimationOffsets[i]) * (this.flickerStrength * 0.5);
             this.scene.scale(size.width * widthFlicker, heightMultiplier, size.width * widthFlicker);
             
-            // Choose material based on flame type and animation
+            // Select material based on flame type and animation
             const flameType = this.flameTypes[i];
             const intensityVariation = Math.sin(this.time * this.animationSpeed + this.flameAnimationOffsets[i]) * 0.5 + 0.5;
             
@@ -167,7 +170,7 @@ export class MyFire extends CGFobject {
                     this.baseFlameMaterial.apply();
                 }
             } else if (flameType === 'medium') {
-                // Medium flames have more variation
+                // Medium flames have more color variation
                 if (intensityVariation > 0.7) {
                     this.hotFlameMaterial.apply();
                 } else if (intensityVariation > 0.3) {
@@ -184,13 +187,13 @@ export class MyFire extends CGFobject {
                 }
             }
             
-            // Display the flame triangle
+            // Render the flame triangle
             this.flames[i].display();
             
             this.scene.popMatrix();
         }
         
-        // Add some smoke/ash particles at the top
+        // Add smoke particles above the fire
         this.displaySmoke();
         
         // Disable blending
@@ -198,19 +201,19 @@ export class MyFire extends CGFobject {
     }
     
     displaySmoke() {
-        // Display animated smoke particles above the fire
+        // Create animated smoke particles above flames
         const numSmokeParticles = 4;
         
         for (let i = 0; i < numSmokeParticles; i++) {
             this.scene.pushMatrix();
             
-            // Position smoke above the fire with animated movement
+            // Position smoke above fire with animated movement
             const angle = (i / numSmokeParticles) * 2 * Math.PI;
             const baseRadius = this.params.fireRadius * 0.3;
             const animatedRadius = baseRadius + Math.sin(this.time * 0.8 + i) * 0.2;
             const height = this.params.flameHeight + 0.5 + Math.random() * 1.0;
             
-            // Add wind effect to smoke
+            // Add wind effect to smoke movement
             const windOffset = Math.sin(this.time * 0.5 + i * 0.5) * 0.5;
             
             this.scene.translate(
@@ -219,31 +222,42 @@ export class MyFire extends CGFobject {
                 Math.sin(angle) * animatedRadius
             );
             
-            // Animate smoke size
+            // Animate smoke particle size
             const smokeScale = 0.15 + Math.sin(this.time * 1.2 + i) * 0.05;
             this.scene.scale(smokeScale, smokeScale * 1.5, smokeScale);
             
             // Apply smoke material
             this.smokeMaterial.apply();
             
-            // Display smoke triangle (smaller, darker)
+            // Render smoke triangle (smaller, darker)
             this.flames[i % this.flames.length].display();
             
             this.scene.popMatrix();
         }
     }
     
-    // Method to update fire animation
+    /**
+     * Updates fire animation
+     * @param {number} deltaTime - Time elapsed in milliseconds
+     */
     update(deltaTime) {
         this.time += deltaTime * 0.001; // Convert ms to seconds
     }
     
-    // Method to update fire intensity
+    /**
+     * Updates fire intensity
+     * @param {number} intensity - Fire intensity (0.0 to 2.0)
+     */
     setIntensity(intensity) {
         this.params.intensity = Math.max(0.0, Math.min(2.0, intensity));
     }
     
-    // Method to set fire position
+    /**
+     * Updates fire position
+     * @param {number} x - X coordinate
+     * @param {number} y - Y coordinate  
+     * @param {number} z - Z coordinate
+     */
     setPosition(x, y, z) {
         this.params.position = { x, y, z };
     }

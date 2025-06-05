@@ -16,15 +16,14 @@ import { MyLake } from "./objects/MyLake.js";
 import { MyFire } from "./objects/MyFire.js";
 
 /**
- * MyScene - Integração completa: Panorama 360º + Edifício dos Bombeiros + Helicóptero
- * @constructor
+ * MyScene - Complete integration: 360º Panorama + Fire Station + Helicopter
  */
 export class MyScene extends CGFscene {
   constructor() {
     super();
     this.F12 = false;
     this.speedFactor = 1.0;
-    this.lastUpdateTime = 0; // Adiciona esta linha
+    this.lastUpdateTime = 0; // For delta time calculation
   }
   
   init(application) {
@@ -33,7 +32,7 @@ export class MyScene extends CGFscene {
     this.initCameras();
     this.initLights();
 
-    // Background color - escuro já que temos panorama
+    // Dark background since we have panorama
     this.gl.clearColor(0.0, 0.0, 0.0, 1.0);
 
     this.gl.clearDepth(100.0);
@@ -46,86 +45,86 @@ export class MyScene extends CGFscene {
     // Initialize objects
     this.axis = new CGFaxis(this, 10);
     
-    // Texturas
+    // Load textures
     this.panoramaTexture = new CGFtexture(this, "textures/panorama.jpg");
     this.windowTexture = new CGFtexture(this, "textures/window.jpg");
     this.signTexture = new CGFtexture(this, "textures/bombeiros.jpg");
     
-    // Criar panorama (fundo 360º)
+    // Create 360º panorama background
     this.panorama = new MyPanorama(this, this.panoramaTexture);
     
-    // Criar plano "infinito" da cena (chão com relva)
-    this.plane = new MyPlane(this, 50, 0, 50, 0, 50); // 50 divisões, textura repetida 50x50
+    // Create "infinite" scene plane (grass ground)
+    this.plane = new MyPlane(this, 50, 0, 50, 0, 50);   // 50 divisions, texture repeated 50x50
     
-    // Material do plano (relva) - usar cor verde se não tiver textura
+    // Plane material (grass) - use green color if no texture
     this.planeMaterial = new CGFappearance(this);
-    this.planeMaterial.setAmbient(0.2, 0.4, 0.1, 1);   // Verde escuro
-    this.planeMaterial.setDiffuse(0.3, 0.6, 0.2, 1);   // Verde médio
-    this.planeMaterial.setSpecular(0.05, 0.1, 0.05, 1); // Pouco brilho
+    this.planeMaterial.setAmbient(0.2, 0.4, 0.1, 1);    // Dark green
+    this.planeMaterial.setDiffuse(0.3, 0.6, 0.2, 1);    // Medium green
+    this.planeMaterial.setSpecular(0.05, 0.1, 0.05, 1); // Low shine
     this.planeMaterial.setShininess(5);
     this.planeMaterial.setTextureWrap('REPEAT', 'REPEAT');
     
-    // Tentar carregar textura de relva (se existir)
+    // Try to load grass texture (if it exists)
     try {
       this.grassTexture = new CGFtexture(this, "textures/grass.jpg");
       this.planeMaterial.setTexture(this.grassTexture);
     } catch (e) {
-      // Se não existir grass.jpg, usar só cor verde
-      console.log("Textura grass.jpg não encontrada, usando cor verde");
+      // If grass.jpg doesn't exist, use green color only
+      console.log("Grass texture not found, using green color");
     }
     
-    // Criar edifício dos bombeiros com janelas menores
+    // Create fire station building with smaller windows
     this.building = new MyBuilding(this, {
-      totalWidth: 20,           // Aumentado para janelas ficarem proporcionais
-      sideFloors: 3,           // 3 andares nos módulos laterais
-      windowsPerFloor: 2,      // 2 janelas por andar (menos janelas = menores)
+      totalWidth: 20,           // Increased for proportional windows
+      sideFloors: 3,            // 3 floors in side modules
+      windowsPerFloor: 2,       // 2 windows per floor 
       windowTexture: this.windowTexture,
       signTexture: this.signTexture
     });
 
-    
-    
-    // Criar helicóptero na posição correta
-    this.helicopter = new MyHeli(this, -18.7,11.5,-17.5);
+    // Create helicopter at correct position
+    this.helicopter = new MyHeli(this, -18.7, 11.5, -17.5);
 
-
-    // Criar floresta massiva e densa para parecer natural
+    // Create massive and dense forest for natural appearance
     this.forests = [];
-    // Grid de florestas otimizado para melhor performance
+    // Optimized forest grid for better performance
     const forestConfigs = [
-      // Florestas grandes e densas - reduzidas em quantidade mas aumentadas em tamanho
+      // Large and dense forests
       { rows: 10, cols: 15, width: 25, depth: 20 },
       { rows: 8, cols: 12, width: 20, depth: 25 },
       { rows: 12, cols: 10, width: 22, depth: 18 },
       
-      // Florestas médias estrategicamente posicionadas
+      // Medium forests strategically positioned
       { rows: 6, cols: 8, width: 15, depth: 12 },
       { rows: 7, cols: 7, width: 12, depth: 15 },
       { rows: 5, cols: 9, width: 18, depth: 10 },
       
-      // Apenas algumas florestas pequenas para detalhes próximos ao edifício
+      // Only a few small forests for details near building
       { rows: 4, cols: 6, width: 8, depth: 8 },
       { rows: 5, cols: 5, width: 7, depth: 9 }
     ];
     
-    // Criar todas as florestas
+    // Create all forests
     for (let config of forestConfigs) {
       this.forests.push(new MyForest(this, config.rows, config.cols, config.width, config.depth));
     }
 
-    // Criar o lago (exemplo: centro da cena, y=0)
+    // Create lake
     this.lake = new MyLake(this, {
       radius: 12,
       segments: 28,
       irregularity: 0.15,
       position: { x: 30, y: 0, z: 35 }, 
       waterLevel: 0.1 
-    });    // Criar focos de incêndio na floresta
-    this.fires = [];    // Adicionar vários focos de incêndio com diferentes tamanhos e intensidades
-    // Large main fire - most dramatic but not taller than trees
+    });
+
+    // Create forest fire sources
+    this.fires = [];
+
+    // Large fire
     this.fires.push(new MyFire(this, {
       fireRadius: 4.5,      // Very wide
-      flameHeight: 2.2,     // Much shorter - about half tree height
+      flameHeight: 2.2,     // Taller flames
       numFlames: 25,        // Many flames
       intensity: 1.8
     }));
@@ -134,7 +133,7 @@ export class MyScene extends CGFscene {
   }
   
   initLights() {
-    // Luz principal - mais intensa para iluminar o edifício
+    // Main light - more intense to illuminate building
     this.lights[0].setPosition(20, 15, 10, 1);
     this.lights[0].setDiffuse(1.0, 1.0, 1.0, 1.0);
     this.lights[0].setAmbient(0.4, 0.4, 0.4, 1.0);
@@ -142,7 +141,7 @@ export class MyScene extends CGFscene {
     this.lights[0].enable();
     this.lights[0].update();
     
-    // Segunda luz para melhor iluminação do edifício
+    // Second light for better building illumination
     this.lights[1].setPosition(-15, 12, 8, 1);
     this.lights[1].setDiffuse(0.8, 0.8, 0.8, 1.0);
     this.lights[1].setAmbient(0.3, 0.3, 0.3, 1.0);
@@ -151,24 +150,26 @@ export class MyScene extends CGFscene {
   }
   
   initCameras() {
-    // Camera posicionada para ter boa vista do helicóptero no heliporto
+    // Camera positioned for good view of helicopter on heliport
     this.camera = new CGFcamera(
-      0.8,  // field of view reduzido para melhor foco
-      0.1,  // near plane
-      1000, // far plane
-      vec3.fromValues(-25, 20, -25), // Posição diagonal ao helicóptero para boa visualização
-      vec3.fromValues(-15, 12.2, -15) // Target exatamente na posição do helicóptero
+      0.8,  // Reduced field of view for better focus
+      0.1,  // Near plane
+      1000, // Far plane
+      vec3.fromValues(-25, 20, -25), // Diagonal position to helicopter for good view
+      vec3.fromValues(-15, 12.2, -15) // Target exactly at helicopter position
     );
   }
 
-  // Método para controles de câmera (WASD + setas)
+  /**
+   * Checks keyboard input and controls helicopter
+   */
   checkKeys() {
     if (!this.gui) return;
 
     let accelerating = false;
 
     if (this.helicopter) {
-        // Acelerar/Travar (W/S)
+        // Accelerate/Brake (W/S)
         if (this.gui.isKeyPressed("KeyW")) {
             this.helicopter.accelerate(1);
             accelerating = true;
@@ -178,25 +179,25 @@ export class MyScene extends CGFscene {
             accelerating = true;
         }
 
-        // Se não está acelerando, aplicar travagem automática
+        // If not accelerating, apply automatic braking
         if (!accelerating) {
-            // Reduz a velocidade gradualmente para zero (abranda para ambos os lados)
+            // Gradually reduce speed to zero (brakes in both directions)
             if (this.helicopter.speed !== 0) {
                 const sign = Math.sign(this.helicopter.speed);
                 this.helicopter.speed -= sign * this.helicopter.acceleration * 0.5 * this.helicopter.speedFactor;
-                // Se passou do zero, trava completamente
+                // If passed zero, stop completely
                 if (sign !== Math.sign(this.helicopter.speed)) this.helicopter.speed = 0;
-                // Atualiza o vetor velocidade
+                // Update velocity vector
                 this.helicopter.velocity.x = Math.sin(this.helicopter.orientation) * this.helicopter.speed;
                 this.helicopter.velocity.z = Math.cos(this.helicopter.orientation) * this.helicopter.speed;
             }
         }
 
-        // Rodar (A/D)
+        // Turn (A/D)
         if (this.gui.isKeyPressed("KeyA")) this.helicopter.turn(1);
         if (this.gui.isKeyPressed("KeyD")) this.helicopter.turn(-1);
 
-        // "Press to run" para P/L/R (como já explicado antes)
+        // "Press to run" for P/L/R keys
         if (!this.prevKeys) this.prevKeys = {};
         if (this.gui.isKeyPressed("KeyP") && !this.prevKeys["KeyP"]) {
             if (this.helicopter.state === "landed") this.helicopter.takeoff();
@@ -212,7 +213,7 @@ export class MyScene extends CGFscene {
             this.helicopter.reset();
         }
 
-        // Subir com água (P)
+        // Take off with water (P)
         if (this.gui.isKeyPressed("KeyP") && !this.prevKeys["KeyP"]) {
             if (this.helicopter && this.helicopter.state === "waterCollected") {
                 this.helicopter.state = "takeoff";
@@ -220,34 +221,32 @@ export class MyScene extends CGFscene {
             }
         }
 
-        // Largar água (O) - helicóptero sobre o incêndio
+        // Drop water (O) - helicopter over fire
         if (this.gui.isKeyPressed("KeyO") && !this.prevKeys["KeyO"]) {
             if (this.helicopter && this.helicopter.hasWater && this.isOverFire()) {
                 this.helicopter.releaseWater();
-                // Apaga todos os fogos
+                // Extinguish all fires
                 for (let fire of this.fires) {
-                    fire.setIntensity(0); // Apaga o fogo
+                    fire.setIntensity(0); // Extinguish fire
                 }
             }
         }
 
         this.helicopter.setSpeedFactor(this.speedFactor);
 
-        // Atualiza o estado anterior das teclas
+        // Update previous key states
         this.prevKeys["KeyP"] = this.gui.isKeyPressed("KeyP");
         this.prevKeys["KeyL"] = this.gui.isKeyPressed("KeyL");
-        this.prevKeys["KeyP"] = this.gui.isKeyPressed("KeyP");
         this.prevKeys["KeyO"] = this.gui.isKeyPressed("KeyO");
+        this.prevKeys["KeyR"] = this.gui.isKeyPressed("KeyR");
     }
   }
-
-
 
   update(t) {
     this.checkKeys();
 
-    // Calcula deltaTime corretamente
-    let deltaTime = 0.05; // valor default (50ms)
+    // Calculate deltaTime correctly
+    let deltaTime = 0.05; // Default value (50ms)
     if (this.lastUpdateTime > 0) {
       deltaTime = (t - this.lastUpdateTime) / 1000;
       deltaTime = Math.min(deltaTime, 0.1);
@@ -258,9 +257,9 @@ export class MyScene extends CGFscene {
     if (this.helicopter) {
       this.helicopter.update(deltaTime);
 
-      // LOG: Mostra no console se o balde está cheio e o estado do heli
+      // LOG: Show in console if bucket is full and helicopter state
       if (this.helicopter.state === "waterCollected") {
-        console.log("MyScene: Balde cheio de água?", this.helicopter.hasWater);
+        console.log("MyScene: Bucket full of water?", this.helicopter.hasWater);
       }
     }
 
@@ -283,97 +282,91 @@ export class MyScene extends CGFscene {
     this.loadIdentity();
     this.applyViewMatrix();
 
-    // ========== RENDERIZAÇÃO EM CAMADAS ==========
+    // ========== LAYERED RENDERING ==========
     
-    // 1. PANORAMA (FUNDO) - Desabilitar culling
+    // 1. PANORAMA (BACKGROUND) - Disable culling
     this.gl.disable(this.gl.CULL_FACE);
     this.panorama.display();
     this.gl.enable(this.gl.CULL_FACE);
 
-    // 2. OBJETOS DA CENA - Com iluminação normal
+    // 2. SCENE OBJECTS - With normal lighting
     this.pushMatrix();
     
-    // Eixos para referência (opcional)
+    // Reference axes (optional)
     // this.axis.display();
     
-    // Plano "infinito" da cena (chão com relva)
+    // "Infinite" scene plane (grass ground)
     this.pushMatrix();
     this.planeMaterial.apply();
-    this.rotate(-Math.PI / 2, 1, 0, 0); // Rodar para ficar horizontal
-    this.scale(200, 200, 1); // Escalar para parecer infinito (200x200 unidades)
+    this.rotate(-Math.PI / 2, 1, 0, 0); // Rotate to horizontal
+    this.scale(200, 200, 1); // Scale to appear infinite (200x200 units)
     this.plane.display();
     this.popMatrix();
     
-    // Edifício dos bombeiros posicionado no canto do plano
+    // Fire station building positioned at plane corner
     this.pushMatrix();
-    this.translate(-15, 0, -15); // Posição no "canto" do plano
+    this.translate(-15, 0, -15); // Position at plane "corner"
     this.building.display();
     this.popMatrix();
     
-    // Helicóptero no heliporto (posicionamento corrigido)
-    // No MyScene.js display():
-    // No MyScene.js display() - ajustar a coordenada Y:
+    // Helicopter on heliport (corrected positioning)
     if (this.helicopter) {
         this.pushMatrix();
         
-        // Se o helicóptero está "landed", posicionar manualmente no heliporto
-        // Escalar sempre
+        // Always scale helicopter
         this.scale(0.4, 0.4, 0.4);
 
-        // Aplicar posição real do helicóptero
+        // Apply helicopter's real position
         this.translate(
             this.helicopter.position.x,
             this.helicopter.position.y,
             this.helicopter.position.z
         );
-
         
         this.helicopter.display();
         this.popMatrix();
     }
     
-    // Floresta massiva espalhada por todo o terreno (reposicionada para evitar sobreposição com o edifício)
-    // Edifício está em (-15, 0, -15) com largura 20, então ocupa de x=-25 a x=-5 e z=-25 a z=-5
+    // Massive forest spread across terrain 
+    // Building is at (-15, 0, -15) with width 20, so occupies x=-25 to x=-5 and z=-25 to z=-5
     const forestPositions = [
-      // Lado direito (x > 0) - área segura
+      // Right side (x > 0) - safe area
       { x: 15, z: 10 },   { x: 25, z: 5 },    { x: 20, z: -10 },
       { x: 30, z: 15 },   { x: 35, z: -5 },   { x: 28, z: -20 },
       { x: 40, z: 10 },   { x: 45, z: -15 },  { x: 50, z: 0 },
       
-      // Parte superior (z > 0) - área segura
+      // Upper part (z > 0) - safe area
       { x: 5, z: 20 },    { x: -5, z: 25 },   { x: 0, z: 30 },
       { x: 10, z: 35 },   { x: -10, z: 40 },  { x: 15, z: 45 },
       
-      // Lado esquerdo distante (x < -30) - área segura
+      // Distant left side (x < -30) - safe area
       { x: -35, z: 5 },   { x: -40, z: -10 }, { x: -45, z: 15 },
       { x: -50, z: 0 },   { x: -38, z: 20 },  { x: -42, z: -20 },
       
-      // Parte inferior distante (z < -30) - área segura
+      // Distant lower part (z < -30) - safe area
       { x: 5, z: -35 },   { x: -5, z: -40 },  { x: 15, z: -45 },
       { x: 25, z: -38 },  { x: 35, z: -42 },  { x: 0, z: -50 },
       
-      // Cantos distantes - área segura
+      // Distant corners - safe area
       { x: 30, z: 30 },   { x: -30, z: 30 },  { x: 30, z: -35 },
       { x: -35, z: -35 }, { x: 45, z: 25 },   { x: -45, z: 25 },
       { x: 40, z: -30 },  { x: -40, z: -30 }
     ];
     
-    // Renderizar todas as florestas nas posições seguras
+    // Render all forests at safe positions
     for (let i = 0; i < this.forests.length && i < forestPositions.length; i++) {
       this.pushMatrix();
       this.translate(forestPositions[i].x, 0, forestPositions[i].z);
       this.forests[i].display();
       this.popMatrix();
     }
-    
-  
 
-    // Renderizar lago com animação de água
+    // Render lake with water animation
     if (this.lake) {
       this.lake.display();
     }
 
-    // Renderizar focos de incêndio na floresta
+    // Render forest fire sources
     const firePositions = [
       // Fires in right side forests (x > 0)
       { x: 17, z: 12 },   
@@ -404,6 +397,10 @@ export class MyScene extends CGFscene {
     this.popMatrix();
   }
   
+  /**
+   * Checks if helicopter is over the lake
+   * @returns {boolean} True if helicopter is over lake
+   */
   isOverLake() {
     if (!this.lake || !this.helicopter) return false;
     const lakePos = this.lake.params.position;
@@ -413,18 +410,22 @@ export class MyScene extends CGFscene {
     return dist < this.lake.params.radius;
   }
 
+  /**
+   * Checks if helicopter is over a fire area
+   * @returns {boolean} True if helicopter is over fire
+   */
   isOverFire() {
-    // Verifica se o helicóptero está sobre alguma floresta
+    // Check if helicopter is over any forest
     if (!this.forests || !this.helicopter) return false;
     for (let forest of this.forests) {
-        // Supondo que cada floresta tem uma posição central e um raio aproximado
-        // Ajusta estes valores conforme a tua implementação de MyForest
-        const forestPos = forest.position || { x: 0, z: 0 }; // ajusta se necessário
-        const forestRadius = forest.radius || 10; // ajusta se necessário
+        // Assuming each forest has a center position and approximate radius
+        // Adjust these values according to your MyForest implementation
+        const forestPos = forest.position || { x: 0, z: 0 }; // Adjust if necessary
+        const forestRadius = forest.radius || 10; // Adjust if necessary
         const dx = this.helicopter.position.x - forestPos.x;
         const dz = this.helicopter.position.z - forestPos.z;
         const dist = Math.sqrt(dx*dx + dz*dz);
-        if (dist < forestRadius + 2) { // tolerância
+        if (dist < forestRadius + 2) { // Tolerance
             return true;
         }
     }

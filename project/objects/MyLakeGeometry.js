@@ -33,7 +33,7 @@ export class MyLakeGeometry extends CGFobject {
             const currentRadius = this.radius * radiusVariation;
             
             // Add minimal noise to angle for subtle organic shape
-            const angleNoise = (Math.random() - 0.5) * 0.02; // Very small noise
+            const angleNoise = (Math.random() - 0.5) * 0.02;
             const finalAngle = angle + angleNoise;
             
             const x = Math.cos(finalAngle) * currentRadius;
@@ -48,19 +48,19 @@ export class MyLakeGeometry extends CGFobject {
             this.texCoords.push(texX, texZ);
         }
         
-        // Create triangular faces from center to edge (fix the indexing)
+        // Create triangular faces from center to edge
         for (let i = 0; i < this.segments; i++) {
             const nextIndex = (i + 1) % this.segments; // Wrap around to close the circle
             
             // Triangle from center to two consecutive edge vertices
             this.indices.push(0);                // Center
-            this.indices.push(i + 1);           // Current edge vertex
-            this.indices.push(nextIndex + 1);   // Next edge vertex
+            this.indices.push(i + 1);            // Current edge vertex
+            this.indices.push(nextIndex + 1);    // Next edge vertex
             
             // Reverse winding for back face
             this.indices.push(0);                // Center
-            this.indices.push(nextIndex + 1);   // Next edge vertex
-            this.indices.push(i + 1);           // Current edge vertex
+            this.indices.push(nextIndex + 1);    // Next edge vertex
+            this.indices.push(i + 1);            // Current edge vertex
         }
         
         this.primitiveType = this.scene.gl.TRIANGLES;
