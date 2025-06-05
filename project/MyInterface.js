@@ -17,11 +17,31 @@ export class MyInterface extends CGFinterface {
         // https://github.com/dataarts/dat.gui/blob/master/API.md
         this.gui = new dat.GUI();
 
-        // Adiciona controles de câmera ao GUI
-        const cameraFolder = this.gui.addFolder('Camera Controls');
-        cameraFolder.add(this.scene, 'cameraSpeed', 0.1, 2).name('Movement Speed');
-        cameraFolder.add(this.scene, 'cameraRotationSpeed', 0.01, 0.1).name('Rotation Speed');
-        cameraFolder.open();
+       
+
+        // Helicopter controls folder
+        const helicopterFolder = this.gui.addFolder('Helicopter Controls');
+        
+        // Speed factor slider
+        helicopterFolder.add(this.scene, 'speedFactor', 0.1, 3.0).name('Speed Factor');
+        helicopterFolder.open();
+        
+        // Add helicopter controls information
+        const controlsInfo = {
+            'Camera Control': 'Mouse Only',
+            'Heli Forward/Back': 'W / S',
+            'Heli Turn Left/Right': 'A / D', 
+            'Heli Takeoff': 'P',
+            'Heli Land': 'L',
+            'Heli Reset': 'R'
+        };
+        
+        const controlsFolder = this.gui.addFolder('Controls Help');
+        
+        for (let [action, keys] of Object.entries(controlsInfo)) {
+            const controller = { info: keys };
+            controlsFolder.add(controller, 'info').name(action).listen();
+        }
 
         this.initKeys();
 
@@ -37,7 +57,12 @@ export class MyInterface extends CGFinterface {
 
         // create a named array to store which keys are being pressed
         this.activeKeys = {};
+
+        // Adicionar listeners para eventos de teclado
+        window.addEventListener('keydown', (event) => this.processKeyDown(event));
+        window.addEventListener('keyup', (event) => this.processKeyUp(event));
     }
+    
     processKeyDown(event) {
         // called when a key is pressed down
         // mark it as active in the array
@@ -53,5 +78,4 @@ export class MyInterface extends CGFinterface {
         // returns true if a key is marked as pressed, false otherwise
         return this.activeKeys[keyCode] || false;
     }
-
 }

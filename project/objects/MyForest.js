@@ -13,6 +13,10 @@ export class MyForest extends CGFobject {
         // Calculate spacing between trees
         this.spacingX = this.forestWidth / (this.columns - 1);
         this.spacingZ = this.forestDepth / (this.rows - 1);
+            
+        // Para LOD
+        this.maxDistance = 100;  // Distância máxima para renderizar com detalhes
+        this.midDistance = 50;   // Distância para começar a simplificar
         
         // Generate the forest with random trees
         this.generateForest();
@@ -74,14 +78,49 @@ export class MyForest extends CGFobject {
         };
     }
     
+    // Calcula a distância do centro da floresta até a câmera
+    getDistanceToCamera() {
+        const forestCenter = {
+            x: this.scene.camera.position[0],
+            y: this.scene.camera.position[1],
+            z: this.scene.camera.position[2]
+        };
+        
+        return Math.sqrt(
+            Math.pow(forestCenter.x, 2) +
+            Math.pow(forestCenter.y, 2) +
+            Math.pow(forestCenter.z, 2)
+        );
+    }
+    
+    // Verifica se a floresta está no campo de visão
+    isInFrustum() {
+        // Implementação básica - se estiver muito longe, não renderiza
+        return this.getDistanceToCamera() < this.maxDistance;
+    }
+    
     display() {
-        for (let row = 0; row < this.rows; row++) {
-            for (let col = 0; col < this.columns; col++) {
+        // Se estiver fora do frustum, não renderiza
+        if (!this.isInFrustum()) {
+            return;
+        }
+        
+        // Calcula o nível de detalhe baseado na distância
+        const distance = this.getDistanceToCamera();
+        const skipFactor = distance > this.midDistance ? 2 : 1;  // Renderiza menos árvores se estiver longe
+        
+        for (let row = 0; row < this.rows; row += skipFactor) {
+            for (let col = 0; col < this.columns; col += skipFactor) {
                 this.scene.pushMatrix();
                 
                 // Position the tree
                 let pos = this.treePositions[row][col];
                 this.scene.translate(pos.x, 0, pos.z);
+                
+                // Se estiver longe, usa uma escala maior para compensar menos árvores
+                if (skipFactor > 1) {
+                    this.scene.scale(1.5, 1.5, 1.5);
+                }
                 
                 // Display the tree
                 this.trees[row][col].display();

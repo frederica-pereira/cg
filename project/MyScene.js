@@ -20,13 +20,9 @@ import { MyParallelepiped } from "./objects/MyParallelepiped.js";
 export class MyScene extends CGFscene {
   constructor() {
     super();
-    
-    // Propriedades necessárias para a interface (mesmo que não usadas)
-    this.cameraSpeed = 1.0;
-    this.cameraRotationSpeed = 0.1;
-    
-    // Propriedades para teclas F12, etc.
     this.F12 = false;
+    this.speedFactor = 1.0;
+    this.lastUpdateTime = 0; // Adiciona esta linha
   }
   
   init(application) {
@@ -85,37 +81,29 @@ export class MyScene extends CGFscene {
       signTexture: this.signTexture
     });
 
-    // Criar helicóptero no heliporto do edifício (base pousada no heliporto)
-    // Edifício está em (-15, 0, -15), heliporto no topo do módulo central
-    // Ajustar Y para que a base do helicóptero toque no heliporto
-    this.helicopter = new MyHeli(this, -15, 12.2, -15); // Base pousada no heliporto (Y ajustado para 12.2)
+    
+    
+    // Criar helicóptero na posição correta
+    this.helicopter = new MyHeli(this, -18.7,11.5,-17.5);
+
 
     // Criar floresta massiva e densa para parecer natural
     this.forests = [];
-    
-    // Grid de florestas densas cobrindo quase todo o terreno
+    // Grid de florestas otimizado para melhor performance
     const forestConfigs = [
-      // Florestas grandes e densas
-      { rows: 8, cols: 12, width: 15, depth: 12 },
-      { rows: 7, cols: 10, width: 12, depth: 14 },
-      { rows: 9, cols: 11, width: 14, depth: 10 },
-      { rows: 6, cols: 13, width: 16, depth: 11 },
-      { rows: 10, cols: 9, width: 13, depth: 15 },
-      { rows: 8, cols: 14, width: 18, depth: 13 },
+      // Florestas grandes e densas - reduzidas em quantidade mas aumentadas em tamanho
+      { rows: 10, cols: 15, width: 25, depth: 20 },
+      { rows: 8, cols: 12, width: 20, depth: 25 },
+      { rows: 12, cols: 10, width: 22, depth: 18 },
       
-      // Florestas médias para preencher espaços
-      { rows: 5, cols: 8, width: 10, depth: 8 },
-      { rows: 6, cols: 9, width: 11, depth: 9 },
-      { rows: 7, cols: 7, width: 9, depth: 10 },
-      { rows: 5, cols: 10, width: 12, depth: 7 },
-      { rows: 8, cols: 6, width: 8, depth: 11 },
-      { rows: 6, cols: 11, width: 13, depth: 8 },
+      // Florestas médias estrategicamente posicionadas
+      { rows: 6, cols: 8, width: 15, depth: 12 },
+      { rows: 7, cols: 7, width: 12, depth: 15 },
+      { rows: 5, cols: 9, width: 18, depth: 10 },
       
-      // Florestas pequenas para detalhes
-      { rows: 4, cols: 6, width: 7, depth: 6 },
-      { rows: 5, cols: 5, width: 6, depth: 7 },
-      { rows: 3, cols: 7, width: 8, depth: 5 },
-      { rows: 4, cols: 8, width: 9, depth: 6 }
+      // Apenas algumas florestas pequenas para detalhes próximos ao edifício
+      { rows: 4, cols: 6, width: 8, depth: 8 },
+      { rows: 5, cols: 5, width: 7, depth: 9 }
     ];
     
     // Criar todas as florestas
@@ -144,13 +132,13 @@ export class MyScene extends CGFscene {
   }
   
   initCameras() {
-    // Camera posicionada para ver bem o edifício e panorama
+    // Camera posicionada para ter boa vista do helicóptero no heliporto
     this.camera = new CGFcamera(
-      1.0,  // field of view para boa experiência panorâmica
+      0.8,  // field of view reduzido para melhor foco
       0.1,  // near plane
       1000, // far plane
-      vec3.fromValues(25, 8, 20),   // position inicial - boa vista do edifício
-      vec3.fromValues(0, 5, 0)      // target - centro do edifício
+      vec3.fromValues(-25, 20, -25), // Posição diagonal ao helicóptero para boa visualização
+      vec3.fromValues(-15, 12.2, -15) // Target exatamente na posição do helicóptero
     );
   }
 
@@ -158,132 +146,75 @@ export class MyScene extends CGFscene {
   checkKeys() {
     if (!this.gui) return;
 
-    // Calculate forward and right vectors
-    let forward = vec3.create();
-    vec3.subtract(forward, this.camera.target, this.camera.position);
-    vec3.normalize(forward, forward);
+    let accelerating = false;
 
-    let right = vec3.create();
-    vec3.cross(right, forward, vec3.fromValues(0, 1, 0));
-    vec3.normalize(right, right);
+    if (this.helicopter) {
+        // Acelerar/Travar (W/S)
+        if (this.gui.isKeyPressed("KeyW")) {
+            this.helicopter.accelerate(1);
+            accelerating = true;
+        }
+        if (this.gui.isKeyPressed("KeyS")) {
+            this.helicopter.accelerate(-1);
+            accelerating = true;
+        }
 
-    let up = vec3.fromValues(0, 1, 0);
+        // Se não está acelerando, aplicar travagem automática
+        if (!accelerating) {
+            // Reduz a velocidade gradualmente
+            if (this.helicopter.speed > 0) {
+                this.helicopter.speed -= this.helicopter.acceleration * 0.5 * this.helicopter.speedFactor;
+                if (this.helicopter.speed < 0) this.helicopter.speed = 0;
+                // Atualiza o vetor velocidade
+                this.helicopter.velocity.x = Math.sin(this.helicopter.orientation) * this.helicopter.speed;
+                this.helicopter.velocity.z = Math.cos(this.helicopter.orientation) * this.helicopter.speed;
+            }
+        }
 
-    // Movement vectors
-    let movement = vec3.create();
-    let moved = false;
+        // Rodar (A/D)
+        if (this.gui.isKeyPressed("KeyA")) this.helicopter.turn(1);
+        if (this.gui.isKeyPressed("KeyD")) this.helicopter.turn(-1);
 
-    // Forward/Backward movement (W/S)
-    if (this.gui.isKeyPressed("KeyW")) {
-      let forwardMovement = vec3.create();
-      vec3.scale(forwardMovement, forward, this.cameraSpeed);
-      vec3.add(movement, movement, forwardMovement);
-      moved = true;
-    }
-    if (this.gui.isKeyPressed("KeyS")) {
-      let backwardMovement = vec3.create();
-      vec3.scale(backwardMovement, forward, -this.cameraSpeed);
-      vec3.add(movement, movement, backwardMovement);
-      moved = true;
-    }
+        // "Press to run" para P/L/R (como já explicado antes)
+        if (!this.prevKeys) this.prevKeys = {};
+        if (this.gui.isKeyPressed("KeyP") && !this.prevKeys["KeyP"]) {
+            if (this.helicopter.state === "landed") this.helicopter.takeoff();
+        }
+        if (this.gui.isKeyPressed("KeyL") && !this.prevKeys["KeyL"]) {
+            this.helicopter.land();
+        }
+        if (this.gui.isKeyPressed("KeyR") && !this.prevKeys["KeyR"]) {
+            this.helicopter.reset();
+        }
 
-    // Left/Right movement (A/D)
-    if (this.gui.isKeyPressed("KeyA")) {
-      let leftMovement = vec3.create();
-      vec3.scale(leftMovement, right, -this.cameraSpeed);
-      vec3.add(movement, movement, leftMovement);
-      moved = true;
-    }
-    if (this.gui.isKeyPressed("KeyD")) {
-      let rightMovement = vec3.create();
-      vec3.scale(rightMovement, right, this.cameraSpeed);
-      vec3.add(movement, movement, rightMovement);
-      moved = true;
-    }
+        this.helicopter.setSpeedFactor(this.speedFactor);
 
-    // Up/Down movement (Q/E)
-    if (this.gui.isKeyPressed("KeyQ")) {
-      let upMovement = vec3.create();
-      vec3.scale(upMovement, up, this.cameraSpeed);
-      vec3.add(movement, movement, upMovement);
-      moved = true;
-    }
-    if (this.gui.isKeyPressed("KeyE")) {
-      let downMovement = vec3.create();
-      vec3.scale(downMovement, up, -this.cameraSpeed);
-      vec3.add(movement, movement, downMovement);
-      moved = true;
-    }
-
-    // Apply movement if any key was pressed
-    if (moved) {
-      vec3.add(this.camera.position, this.camera.position, movement);
-      vec3.add(this.camera.target, this.camera.target, movement);
-    }
-
-    // Rotação manual com setas (sem teleporte)
-    let rotationSpeed = 0.05;
-    
-    // Horizontal rotation (Left/Right arrows)
-    if (this.gui.isKeyPressed("ArrowLeft")) {
-      // Calcular novo target rodando à esquerda
-      let newTarget = vec3.create();
-      vec3.subtract(newTarget, this.camera.target, this.camera.position);
-      
-      // Rotação no eixo Y (ângulo negativo para esquerda)
-      let cosAngle = Math.cos(-rotationSpeed);
-      let sinAngle = Math.sin(-rotationSpeed);
-      let x = newTarget[0] * cosAngle - newTarget[2] * sinAngle;
-      let z = newTarget[0] * sinAngle + newTarget[2] * cosAngle;
-      
-      newTarget[0] = x;
-      newTarget[2] = z;
-      
-      vec3.add(this.camera.target, this.camera.position, newTarget);
-    }
-    
-    if (this.gui.isKeyPressed("ArrowRight")) {
-      // Calcular novo target rodando à direita
-      let newTarget = vec3.create();
-      vec3.subtract(newTarget, this.camera.target, this.camera.position);
-      
-      // Rotação no eixo Y (ângulo positivo para direita)
-      let cosAngle = Math.cos(rotationSpeed);
-      let sinAngle = Math.sin(rotationSpeed);
-      let x = newTarget[0] * cosAngle - newTarget[2] * sinAngle;
-      let z = newTarget[0] * sinAngle + newTarget[2] * cosAngle;
-      
-      newTarget[0] = x;
-      newTarget[2] = z;
-      
-      vec3.add(this.camera.target, this.camera.position, newTarget);
-    }
-    
-    // Vertical rotation (Up/Down arrows)
-    if (this.gui.isKeyPressed("ArrowUp")) {
-      // Mover target para cima
-      let direction = vec3.create();
-      vec3.subtract(direction, this.camera.target, this.camera.position);
-      direction[1] += rotationSpeed * 2; // Olhar mais para cima
-      vec3.add(this.camera.target, this.camera.position, direction);
-    }
-    
-    if (this.gui.isKeyPressed("ArrowDown")) {
-      // Mover target para baixo
-      let direction = vec3.create();
-      vec3.subtract(direction, this.camera.target, this.camera.position);
-      direction[1] -= rotationSpeed * 2; // Olhar mais para baixo
-      vec3.add(this.camera.target, this.camera.position, direction);
+        // Atualiza o estado anterior das teclas
+        this.prevKeys["KeyP"] = this.gui.isKeyPressed("KeyP");
+        this.prevKeys["KeyL"] = this.gui.isKeyPressed("KeyL");
+        this.prevKeys["KeyR"] = this.gui.isKeyPressed("KeyR");
     }
   }
 
+
+
   update(t) {
     this.checkKeys();
-    
-    // Update helicopter (convert t from milliseconds to seconds)
-    if (this.helicopter) {
-      this.helicopter.update(t / 1000);
+
+    // Calcula deltaTime corretamente
+    let deltaTime = 0.05; // valor default (50ms)
+    if (this.lastUpdateTime > 0) {
+      deltaTime = (t - this.lastUpdateTime) / 1000;
+      // Limita deltaTime para evitar saltos em pausas
+      deltaTime = Math.min(deltaTime, 0.1);
     }
+    this.lastUpdateTime = t;
+
+    // Update helicopter
+    if (this.helicopter) {
+      this.helicopter.update(deltaTime);
+    }
+    // console.log(this.helicopter.position)
   }
 
   setDefaultAppearance() {
@@ -328,17 +259,26 @@ export class MyScene extends CGFscene {
     this.building.display();
     this.popMatrix();
     
-    // Helicóptero no heliporto (menor e mais acima)
+    // Helicóptero no heliporto (posicionamento corrigido)
+    // No MyScene.js display():
+    // No MyScene.js display() - ajustar a coordenada Y:
     if (this.helicopter) {
-      this.pushMatrix();
-      // Posicionar no mesmo local do edifício
-      this.translate(-15, 0, -15);
-      // Subir até o topo do módulo central (4 andares * altura do andar)
-      this.translate(0, 4 * this.building.floorHeight + 0.1, 0);
-      // Escalar para tamanho apropriado
-      this.scale(0.6, 0.6, 0.6);
-      this.helicopter.display();
-      this.popMatrix();
+        this.pushMatrix();
+        
+        // Se o helicóptero está "landed", posicionar manualmente no heliporto
+        // Escalar sempre
+        this.scale(0.4, 0.4, 0.4);
+
+        // Aplicar posição real do helicóptero
+        this.translate(
+            this.helicopter.position.x,
+            this.helicopter.position.y,
+            this.helicopter.position.z
+        );
+
+        
+        this.helicopter.display();
+        this.popMatrix();
     }
     
     // Floresta massiva espalhada por todo o terreno (reposicionada para evitar sobreposição com o edifício)

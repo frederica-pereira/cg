@@ -5,24 +5,44 @@ import { MyParallelepiped } from './MyParallelepiped.js';
 import { MyCone } from './MyCone.js';
 
 export class MyHeli extends CGFobject {
-    constructor(scene, x = 0, y = 5, z = 0) {
+    constructor(scene, x = 0, y = 0, z = 0) {
         super(scene);
         
-        // Position
-        this.x = x;
-        this.y = y;
-        this.z = z;
+        // Posição inicial (recebe coordenadas do heliporto)
+        this.position = { x, y, z };
+        this.initialPosition = { x, y, z };
         
-        // Animation properties
+        // Orientação e movimento
+        this.orientation = 0;                // Ângulo em torno do eixo Y
+        this.velocity = { x: 0, y: 0, z: 0 };
+        this.speed = 0;                      // Norma do vetor velocidade
+        this.maxSpeed = 4;                   // Velocidade máxima reduzida
+        this.acceleration = 0.3;             // Taxa de aceleração (reduzida para suavidade)
+        this.rotationSpeed = 1.5;            // Velocidade de rotação
+        
+        // Estado do helicóptero
+        this.state = 'landed';               // landed, flying, landing, takeoff
+        this.cruisingHeight = 12;            // Altura de cruzeiro (relativa à posição inicial)
+        this.speedFactor = 1;                // Fator de velocidade (ajustável pela GUI)
+        
+        // Animação das hélices
         this.propellerRotation = 0;
         this.rearPropellerRotation = 0;
-        this.propellerSpeed = 0;
-        this.rearPropellerSpeed = 0;
+        this.propellerSpeed = 0;             // Velocidade das hélices principais
+        this.maxPropellerSpeed = 15;         // Velocidade máxima das hélices
         
         // Movement properties
-        this.velocity = { x: 0, y: 0, z: 0 };
-        this.orientation = 0; // Rotation around Y axis
-        this.tilt = { x: 0, z: 0 }; // Tilting for movement effect
+        this.tilt = { x: 0, z: 0 };         // Inclinação para efeito de movimento
+        this.maxTilt = 0.2;                 // Inclinação máxima reduzida
+        
+        // Auto-pilot para aterragem
+        this.autoLanding = false;
+        this.landingTarget = { x: 0, y: 0, z: 0 };
+        
+        // Bucket state
+        this.bucketDeployed = false;
+        this.bucketHeight = -4;              // Altura do balde quando recolhido
+        this.deployedBucketHeight = -8;      // Altura do balde quando solto
         
         this.initComponents();
         this.initMaterials();
@@ -30,15 +50,15 @@ export class MyHeli extends CGFobject {
     
     initComponents() {
         // Main body components
-        this.cockpit = new MySphere(this.scene, 16, 8); // Main cabin
-        this.tailCone = new MyCone(this.scene, 8, 1); // Tail cone
-        this.tail = new MySphere(this.scene, 8, 6); // Tail end sphere
-        this.tailBoom = new MyCylinder(this.scene, 8, 1); // Tail boom cylinder
+        this.cockpit = new MySphere(this.scene, 16, 8);
+        this.tailCone = new MyCone(this.scene, 8, 1);
+        this.tail = new MySphere(this.scene, 8, 6);
+        this.tailBoom = new MyCylinder(this.scene, 8, 1);
 
         // Propellers
-        this.mainRotor = new MyCylinder(this.scene, 4, 1); // Main rotor shaft
-        this.rearRotor = new MyCylinder(this.scene, 4, 1); // Rear rotor shaft
-        this.rotorBlade = new MyParallelepiped(this.scene); // Rotor blades
+        this.mainRotor = new MyCylinder(this.scene, 4, 1);
+        this.rearRotor = new MyCylinder(this.scene, 4, 1);
+        this.rotorBlade = new MyParallelepiped(this.scene);
         
         // Landing gear
         this.landingSkid = new MyCylinder(this.scene, 8, 1);
@@ -50,71 +70,56 @@ export class MyHeli extends CGFobject {
     }
     
     initMaterials() {
-        // Disable blending to ensure solid materials
         this.scene.gl.disable(this.scene.gl.BLEND);
 
         this.heliTexture = new CGFtexture(this.scene, "./textures/textura.jpg");
 
-        // Cockpit material (glass/metal)
+        // Cockpit material
         this.cockpitMaterial = new CGFappearance(this.scene);
         this.cockpitMaterial.setAmbient(0.2, 0.2, 0.3, 1.0);
         this.cockpitMaterial.setDiffuse(0.3, 0.3, 0.5, 1.0);
         this.cockpitMaterial.setSpecular(0.8, 0.8, 0.9, 1.0);
         this.cockpitMaterial.setShininess(100.0);
         
-        // Body material (painted metal) - medium dark red for tail
+        // Body material
         this.bodyMaterial = new CGFappearance(this.scene);
-        this.bodyMaterial.setAmbient(0.6, 0.2, 0.2, 1.0); // Lighter dark red ambient
-        this.bodyMaterial.setDiffuse(0.8, 0.25, 0.25, 1.0); // Lighter dark red diffuse
+        this.bodyMaterial.setAmbient(0.6, 0.2, 0.2, 1.0);
+        this.bodyMaterial.setDiffuse(0.8, 0.25, 0.25, 1.0);
         this.bodyMaterial.setSpecular(0.6, 0.6, 0.6, 1.0);
         this.bodyMaterial.setTexture(this.heliTexture);
         this.bodyMaterial.setShininess(50.0);
         this.bodyMaterial.setTextureWrap('REPEAT', 'REPEAT');
         
-        // Create a dedicated solid sphere material for cockpit - medium dark red
+        // Solid sphere material for cockpit
         this.solidSphereMaterial = new CGFappearance(this.scene);
-        this.solidSphereMaterial.setAmbient(0.6, 0.2, 0.2, 1.0); // Lighter dark red ambient
-        this.solidSphereMaterial.setDiffuse(0.8, 0.25, 0.25, 1.0); // Lighter dark red diffuse
-        this.solidSphereMaterial.setSpecular(0.8, 0.8, 0.8, 1.0); // Bright metallic highlights
+        this.solidSphereMaterial.setAmbient(0.6, 0.2, 0.2, 1.0);
+        this.solidSphereMaterial.setDiffuse(0.8, 0.25, 0.25, 1.0);
+        this.solidSphereMaterial.setSpecular(0.8, 0.8, 0.8, 1.0);
         this.solidSphereMaterial.setTexture(this.heliTexture);
         this.solidSphereMaterial.setShininess(60.0);
         
-        // Rotor material (metal)
+        // Rotor material
         this.rotorMaterial = new CGFappearance(this.scene);
         this.rotorMaterial.setAmbient(0.3, 0.3, 0.3, 1.0);
         this.rotorMaterial.setDiffuse(0.4, 0.4, 0.4, 1.0);
         this.rotorMaterial.setSpecular(0.8, 0.8, 0.8, 1.0);
         this.rotorMaterial.setShininess(80.0);
         
-        // Landing gear material (black metal)
+        // Landing gear material
         this.gearMaterial = new CGFappearance(this.scene);
         this.gearMaterial.setAmbient(0.1, 0.1, 0.1, 1.0);
         this.gearMaterial.setDiffuse(0.2, 0.2, 0.2, 1.0);
         this.gearMaterial.setSpecular(0.3, 0.3, 0.3, 1.0);
         this.gearMaterial.setShininess(30.0);
         
-        // Bucket material (orange/yellow)
-        this.bucketMaterial = new CGFappearance(this.scene);
-        this.bucketMaterial.setAmbient(0.8, 0.5, 0.1, 1.0);
-        this.bucketMaterial.setDiffuse(0.9, 0.6, 0.2, 1.0);
-        this.bucketMaterial.setSpecular(0.3, 0.3, 0.3, 1.0);
-        this.bucketMaterial.setShininess(40.0);
-        
-        // Cable material (dark metal)
-        this.cableMaterial = new CGFappearance(this.scene);
-        this.cableMaterial.setAmbient(0.1, 0.1, 0.1, 1.0);
-        this.cableMaterial.setDiffuse(0.15, 0.15, 0.15, 1.0);
-        this.cableMaterial.setSpecular(0.2, 0.2, 0.2, 1.0);
-        this.cableMaterial.setShininess(20.0);
-
-        // Add rope material (dark brown/black)
+        // Rope material
         this.ropeMaterial = new CGFappearance(this.scene);
         this.ropeMaterial.setAmbient(0.1, 0.08, 0.05, 1.0);
         this.ropeMaterial.setDiffuse(0.2, 0.15, 0.1, 1.0);
         this.ropeMaterial.setSpecular(0.1, 0.1, 0.1, 1.0);
         this.ropeMaterial.setShininess(5.0);
 
-        // Add basket material (orange/yellow for visibility)
+        // Basket material
         this.basketMaterial = new CGFappearance(this.scene);
         this.basketMaterial.setAmbient(0.8, 0.4, 0.1, 1.0);
         this.basketMaterial.setDiffuse(1.0, 0.6, 0.2, 1.0);
@@ -122,33 +127,162 @@ export class MyHeli extends CGFobject {
         this.basketMaterial.setShininess(20.0);
     }
     
+    // Método para rotação do helicóptero
+    turn(v) {
+        // Atualiza orientação
+        this.orientation += v * this.rotationSpeed * this.speedFactor * 0.01; // menos sensível
+        // Atualiza direção do vetor velocidade mantendo a norma
+        const norm = this.speed;
+        this.velocity.x = Math.sin(this.orientation) * norm;
+        this.velocity.z = Math.cos(this.orientation) * norm;
+    }
+    
+    // Método para aceleração/desaceleração
+    accelerate(v) {
+        // Atualiza norma do vetor velocidade
+        this.speed += v * this.acceleration * this.speedFactor;
+        // Permitir andar para trás (velocidade negativa)
+        if (this.speed > this.maxSpeed) this.speed = this.maxSpeed;
+        if (this.speed < -this.maxSpeed/2) this.speed = -this.maxSpeed/2; // Limite para trás (mais lento)
+        // Mantém direção
+        this.velocity.x = Math.sin(this.orientation) * this.speed;
+        this.velocity.z = Math.cos(this.orientation) * this.speed;
+
+        // Ajustar velocidade das hélices proporcionalmente à velocidade (usar valor absoluto)
+        const minPropSpeed = this.state === 'flying' ? this.maxPropellerSpeed * 0.3 : 0;
+        this.propellerSpeed = Math.max(minPropSpeed, this.maxPropellerSpeed * (Math.abs(this.speed) / this.maxSpeed + 0.3));
+
+        // Aplicar inclinação para frente/trás
+        this.tilt.x = -Math.max(-this.maxTilt, Math.min(this.maxTilt, -v * this.maxTilt * 0.5));
+        
+        console.log(`Accelerating: speed=${this.speed.toFixed(2)}, velocity=(${this.velocity.x.toFixed(2)}, ${this.velocity.z.toFixed(2)})`);
+    }
+    
+    // Método para subir o helicóptero
+    takeoff() {
+        if (this.state === 'landed') {
+            this.state = 'takeoff';
+            this.propellerSpeed = this.maxPropellerSpeed * 0.7; // Inicia as hélices
+            console.log("Takeoff iniciado");
+        }
+    }
+
+    
+    // Método para descer o helicóptero
+    land() {
+        if (this.state === 'flying') {
+            this.state = 'landing';
+            this.autoLanding = true;
+            this.landingTarget = { ...this.initialPosition };
+            this.speed = 0;
+            this.velocity = { x: 0, y: 0, z: 0 };
+            console.log("Landing initiated - returning to heliport");
+        }
+    }
+    
+    // Método para resetar posição e estado
+    reset() {
+        this.position = { ...this.initialPosition };
+        this.position.y = this.initialPosition.y; // Forçar altura inicial
+        this.orientation = 0;
+        this.velocity = { x: 0, y: 0, z: 0 };
+        this.speed = 0;
+        this.state = 'landed';
+        this.propellerSpeed = 0;
+        this.tilt = { x: 0, z: 0 };
+    }
+
+    
+    // Método de atualização
     update(deltaTime) {
-        // Update propeller rotations
-        if (this.propellerSpeed > 0) {
-            this.propellerRotation += this.propellerSpeed * deltaTime;
-            this.rearPropellerRotation += this.rearPropellerSpeed * deltaTime;
+        // Atualiza rotação das hélices
+        this.propellerRotation += this.propellerSpeed * deltaTime;
+        this.rearPropellerRotation += this.propellerSpeed * 1.5 * deltaTime;
+        
+        // Normalizar rotações
+        this.propellerRotation %= (2 * Math.PI);
+        this.rearPropellerRotation %= (2 * Math.PI);
+        
+        // Atualiza posição baseado na velocidade (APENAS quando flying)
+        if (this.state === 'flying' && !this.autoLanding) {
+            this.position.x += this.velocity.x * deltaTime;
+            this.position.z += this.velocity.z * deltaTime;
         }
         
-        // Apply movement
-        this.x += this.velocity.x * deltaTime;
-        this.y += this.velocity.y * deltaTime;
-        this.z += this.velocity.z * deltaTime;
+        // Atualiza altura baseado no estado
+        switch(this.state) {
+            case 'takeoff':
+                const targetHeight = this.initialPosition.y + this.cruisingHeight;
+                this.position.y = Math.min(this.position.y + 6 * deltaTime, targetHeight);
+                if (this.position.y >= targetHeight) {
+                    this.state = 'flying';
+                    console.log(`Takeoff complete - now flying at height: ${this.position.y.toFixed(2)}`);
+                }
+                break;
+                
+            case 'landing':
+                if (this.autoLanding) {
+                    const dx = this.landingTarget.x - this.position.x;
+                    const dz = this.landingTarget.z - this.position.z;
+                    const dist = Math.sqrt(dx * dx + dz * dz);
+                    
+                    if (dist > 1.0) {
+                        // Mover horizontalmente para o heliporto
+                        const speed = 3 * deltaTime;
+                        this.position.x += (dx / dist) * speed;
+                        this.position.z += (dz / dist) * speed;
+                        this.orientation = Math.atan2(-dx, -dz);
+                    } else {
+                        // Próximo do heliporto - descer
+                        this.position.y = Math.max(this.position.y - 4 * deltaTime, this.landingTarget.y);
+                        
+                        if (this.position.y <= this.landingTarget.y) {
+                            this.position = { ...this.landingTarget };
+                            this.state = 'landed';
+                            this.propellerSpeed = 0;
+                            this.autoLanding = false;
+                            this.bucketDeployed = false;
+                            this.tilt = { x: 0, z: 0 };
+                            this.speed = 0;
+                            this.velocity = { x: 0, y: 0, z: 0 };
+                            console.log("Landing complete");
+                        }
+                    }
+                }
+                break;
+        }
         
-        // Add some realistic constraints
-        if (this.y < 1) this.y = 1; // Don't go below ground
-        if (this.y > 20) this.y = 20; // Height limit
+        // Suavizar inclinações
+        if (this.state === 'flying') {
+            this.tilt.x *= 0.95;
+            this.tilt.z *= 0.95;
+        }
+        
+        // Atualizar altura do balde
+        if (this.bucketDeployed) {
+            this.bucketHeight = Math.max(this.bucketHeight - 8 * deltaTime, this.deployedBucketHeight);
+        } else {
+            this.bucketHeight = Math.min(this.bucketHeight + 8 * deltaTime, -4);
+        }
+        
+        // Limitar posição para não sair da cena
+        this.position.x = Math.max(-50, Math.min(50, this.position.x));
+        this.position.z = Math.max(-50, Math.min(50, this.position.z));
+    }
+    
+    // Método para ajustar o fator de velocidade via GUI
+    setSpeedFactor(value) {
+        this.speedFactor = value;
     }
     
     drawBasketAndRope() {
-        // Rope parameters
-        const ropeLength = 2.0;
+        const ropeLength = Math.abs(this.bucketHeight);
         const ropeThickness = 0.03;
-        const ropeStartY = -2.0; // Start from bottom of cockpit
+        const ropeStartY = -2.0;
         
-        // Basket parameters
         const basketHeight = 0.6;
         const basketRadius = 0.4;
-        const basketY = ropeStartY - ropeLength - basketHeight/2;
+        const basketY = this.bucketHeight - basketHeight/2;
         
         // Draw the rope
         this.ropeMaterial.apply();
@@ -158,7 +292,7 @@ export class MyHeli extends CGFobject {
         this.rope.display();
         this.scene.popMatrix();
         
-        // Draw the basket (cylinder)
+        // Draw the basket
         this.basketMaterial.apply();
         this.scene.pushMatrix();
         this.scene.translate(0, basketY, 0);
@@ -166,7 +300,7 @@ export class MyHeli extends CGFobject {
         this.basket.display();
         this.scene.popMatrix();
         
-        // Draw the basket bottom (rounded)
+        // Draw the basket bottom
         this.scene.pushMatrix();
         this.scene.translate(0, basketY - basketHeight/2, 0);
         this.scene.scale(basketRadius * 0.9, basketRadius * 0.3, basketRadius * 0.9);
@@ -175,84 +309,68 @@ export class MyHeli extends CGFobject {
     }
     
     display() {
-        // Ensure solid rendering
-        this.scene.gl.disable(this.scene.gl.BLEND);
-        this.scene.gl.enable(this.scene.gl.DEPTH_TEST);
-        this.scene.gl.depthFunc(this.scene.gl.LEQUAL);
-        
         this.scene.pushMatrix();
-        
-        // Position helicopter
-        this.scene.translate(this.x, this.y, this.z);
+
+        // SEMPRE usar a posição interna do helicóptero
+        this.scene.translate(this.position.x, this.position.y, this.position.z);
         this.scene.rotate(this.orientation, 0, 1, 0);
         
-        // Apply tilt for movement effect
+        // Aplicar inclinação baseada no movimento
         this.scene.rotate(this.tilt.x, 1, 0, 0);
         this.scene.rotate(this.tilt.z, 0, 0, 1);
-        
-        // Main body - large sphere (cockpit/cabin)
-        // Force material application and rendering settings for solid sphere
+
+        // Main body
         this.scene.gl.disable(this.scene.gl.BLEND);
         this.scene.gl.enable(this.scene.gl.DEPTH_TEST);
-        this.solidSphereMaterial.apply(); // Use dedicated solid sphere material
+        this.solidSphereMaterial.apply();
         
-        // Disable face culling for sphere to ensure it's completely solid
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
         
         this.scene.pushMatrix();
-        this.scene.scale(2.5, 2, 2.5); // Large spherical main body
+        this.scene.scale(2.5, 2, 2.5);
         this.cockpit.display();
         this.scene.popMatrix();
         
-        // Re-enable face culling for other objects
         this.scene.gl.enable(this.scene.gl.CULL_FACE);
         
-        // Tail boom - cylindrical that narrows down
+        // Tail boom sections
         this.bodyMaterial.apply();
         
-        // Main tail boom section (thicker) - starts from cockpit and goes back
         this.scene.pushMatrix();
-        this.scene.translate(0, 0, -2.45); // Start just slightly closer to the cockpit sphere
-        this.scene.rotate(Math.PI, 0, 1, 0); // Rotate 180 degrees to face backwards
-        this.scene.scale(0.6, 0.6, 2.0); // Slightly thicker (was 0.5, 0.5)
+        this.scene.translate(0, 0, -2.45);
+        this.scene.rotate(Math.PI, 0, 1, 0);
+        this.scene.scale(0.6, 0.6, 2.0);
         this.tailBoom.display();
         this.scene.popMatrix();
         
-        // Middle tail boom section (medium) - continues backward
         this.scene.pushMatrix();
-        this.scene.translate(0, 0, -4.2); // Adjusted to connect with further shortened first cylinder
-        this.scene.rotate(Math.PI, 0, 1, 0); // Rotate 180 degrees to face backwards
-        this.scene.scale(0.42, 0.42, 2); // Slightly thicker (was 0.35, 0.35)
+        this.scene.translate(0, 0, -4.2);
+        this.scene.rotate(Math.PI, 0, 1, 0);
+        this.scene.scale(0.42, 0.42, 2);
         this.tailBoom.display();
         this.scene.popMatrix();
         
-        // End tail boom section (narrower) - final section
         this.scene.pushMatrix();
-        this.scene.translate(0, 0, -5.9); // Adjusted to connect with middle cylinder
-        this.scene.rotate(Math.PI, 0, 1, 0); // Rotate 180 degrees to face backwards
-        this.scene.scale(0.3, 0.3, 1.5); // Slightly thicker (was 0.25, 0.25)
+        this.scene.translate(0, 0, -5.9);
+        this.scene.rotate(Math.PI, 0, 1, 0);
+        this.scene.scale(0.3, 0.3, 1.5);
         this.tailBoom.display();
         this.scene.popMatrix();
         
-        // Tail end cap (much smaller) - same material as rotor hub
+        // Tail end cap
         this.rotorMaterial.apply();
         this.scene.pushMatrix();
-        this.scene.translate(0, 0, -7.4); // Position at end of final tail section
-        this.scene.gl.disable(this.scene.gl.CULL_FACE); // Disable face culling for solid appearance
-        this.scene.scale(0.15, 0.15, 0.2); // Much smaller sphere
-        this.cockpit.display(); // Small sphere for end cap
+        this.scene.translate(0, 0, -7.4);
+        this.scene.gl.disable(this.scene.gl.CULL_FACE);
+        this.scene.scale(0.15, 0.15, 0.2);
+        this.cockpit.display();
         this.scene.popMatrix();
-        this.scene.gl.enable(this.scene.gl.CULL_FACE); // Re-enable face culling
+        this.scene.gl.enable(this.scene.gl.CULL_FACE);
         
-        // Main rotor system
+        // Rotor systems
         this.drawMainRotor();
-        
-        // Rear rotor system
         this.drawRearRotor();
-        
-        // Landing gear
         this.drawLandingGear();
-        
         this.drawBasketAndRope();
         
         this.scene.popMatrix();
@@ -261,102 +379,60 @@ export class MyHeli extends CGFobject {
     drawMainRotor() {
         this.scene.pushMatrix();
         this.scene.translate(0, 2.2, 0);
-        // this.scene.rotate(this.propellerRotation, 0, 1, 0); // Commented for static view
+        this.scene.rotate(this.propellerRotation, 0, 1, 0);
         
-        // Rotor mast - very short (almost invisible)
+        // Rotor mast
         this.rotorMaterial.apply();
         this.scene.pushMatrix();
-        this.scene.scale(0.1, 0.05, 0.1); // Very minimal mast
+        this.scene.scale(0.1, 0.05, 0.1);
         this.tailBoom.display();
         this.scene.popMatrix();
         
-        // Rotor hub - sitting at cockpit level or below
-        this.scene.gl.disable(this.scene.gl.CULL_FACE); // Ensure solid rendering
+        // Rotor hub
+        this.scene.gl.disable(this.scene.gl.CULL_FACE);
         this.rotorMaterial.apply();
         this.scene.pushMatrix();
-        this.scene.translate(0, -0.05, 0); // Below cockpit center for integrated look
+        this.scene.translate(0, -0.05, 0);
         this.scene.scale(0.3, 0.2, 0.3);
         this.cockpit.display();
         this.scene.popMatrix();
-        this.scene.gl.enable(this.scene.gl.CULL_FACE); // Re-enable face culling
+        this.scene.gl.enable(this.scene.gl.CULL_FACE);
         
-        // Main rotor blades - 4 distinct thin blades 
-        // Blade 1 (0 degrees) - extends along positive X
-        this.scene.pushMatrix();
-        this.scene.translate(2.5, -0.05, 0); // Position along positive X (shortened)
-        this.scene.scale(6.5, 0.15, 0.4); // Shorter length=6.5, thin height=0.15, very narrow width=0.4
-        this.rotorBlade.display();
-        this.scene.popMatrix();
-        
-        // Blade 2 (90 degrees) - extends along positive Z, rotated 90°
-        this.scene.pushMatrix();
-        this.scene.rotate(Math.PI/2, 0, 1, 0); // Rotate 90° around Y axis
-        this.scene.translate(2.5, -0.05, 0); // Same positioning as blade 1 after rotation
-        this.scene.scale(6.5, 0.15, 0.4); // Same scaling as blade 1
-        this.rotorBlade.display();
-        this.scene.popMatrix();
-        
-        // Blade 3 (180 degrees) - extends along negative X
-        this.scene.pushMatrix();
-        this.scene.translate(-2.5, -0.05, 0); // Position along negative X (shortened)
-        this.scene.scale(6.5, 0.15, 0.4); // Shorter length=6.5, thin height=0.15, very narrow width=0.4
-        this.rotorBlade.display();
-        this.scene.popMatrix();
-        
-        // Blade 4 (270 degrees) - extends along negative Z, rotated 270°
-        this.scene.pushMatrix();
-        this.scene.rotate(-Math.PI/2, 0, 1, 0); // Rotate -90° around Y axis
-        this.scene.translate(2.5, -0.05, 0); // Same positioning as blade 1 after rotation
-        this.scene.scale(6.5, 0.15, 0.4); // Same scaling as blade 1
-        this.rotorBlade.display();
-        this.scene.popMatrix();
+        // Main rotor blades
+        for (let i = 0; i < 4; i++) {
+            this.scene.pushMatrix();
+            this.scene.rotate(i * Math.PI/2, 0, 1, 0);
+            this.scene.translate(2.5, -0.05, 0);
+            this.scene.scale(6.5, 0.15, 0.4);
+            this.rotorBlade.display();
+            this.scene.popMatrix();
+        }
         
         this.scene.popMatrix();
     }
     
     drawRearRotor() {
         this.scene.pushMatrix();
-        this.scene.translate(0, 0, -7.8); // Position exactly at the end of the helicopter tail, centered with tail sphere
-        this.scene.rotate(Math.PI/2, 0, 0, 1); // Rotate 90° around Z axis to make blades in YZ plane (vertical sideways)
-        // this.scene.rotate(this.rearPropellerRotation, 1, 0, 0); // Commented for static view - rotates around X axis
+        this.scene.translate(0, 0, -7.8);
+        this.scene.rotate(Math.PI/2, 0, 0, 1);
+        this.scene.rotate(this.rearPropellerRotation, 1, 0, 0);
         
-        // Rear rotor hub (smaller to match tail end)
+        // Rear rotor hub
         this.rotorMaterial.apply();
         this.scene.pushMatrix();
-        this.scene.scale(0.1, 0.1, 0.1); // Smaller hub to match smaller tail end
+        this.scene.scale(0.1, 0.1, 0.1);
         this.cockpit.display();
         this.scene.popMatrix();
         
-        // Rear rotor blades - positioned to touch the hub surface
-        // Blade 1 (0 degrees) - extends along positive X
-        this.scene.pushMatrix();
-        this.scene.translate(0.6, 0, 0); // Position so blade edge touches hub surface (hub radius 0.1 + blade half-length 0.5)
-        this.scene.scale(1.0, 0.1, 0.1); // Length=1.0, height=0.1, width=0.1
-        this.rotorBlade.display();
-        this.scene.popMatrix();
-        
-        // Blade 2 (90 degrees) - extends along positive Y (now vertical)
-        this.scene.pushMatrix();
-        this.scene.rotate(Math.PI/2, 0, 0, 1); // Rotate 90° around Z axis
-        this.scene.translate(0.6, 0, 0); // Position so blade edge touches hub surface
-        this.scene.scale(1.0, 0.1, 0.1); // Same scaling
-        this.rotorBlade.display();
-        this.scene.popMatrix();
-        
-        // Blade 3 (180 degrees) - extends along negative X
-        this.scene.pushMatrix();
-        this.scene.translate(-0.6, 0, 0); // Position so blade edge touches hub surface (negative side)
-        this.scene.scale(1.0, 0.1, 0.1); // Same scaling
-        this.rotorBlade.display();
-        this.scene.popMatrix();
-        
-        // Blade 4 (270 degrees) - extends along negative Y (now vertical)
-        this.scene.pushMatrix();
-        this.scene.rotate(-Math.PI/2, 0, 0, 1); // Rotate -90° around Z axis
-        this.scene.translate(0.6, 0, 0); // Position so blade edge touches hub surface
-        this.scene.scale(1.0, 0.1, 0.1); // Same scaling
-        this.rotorBlade.display();
-        this.scene.popMatrix();
+        // Rear rotor blades
+        for (let i = 0; i < 4; i++) {
+            this.scene.pushMatrix();
+            this.scene.rotate(i * Math.PI/2, 1, 0, 0);
+            this.scene.translate(0, 0.6, 0);
+            this.scene.scale(0.1, 1.0, 0.1);
+            this.rotorBlade.display();
+            this.scene.popMatrix();
+        }
         
         this.scene.popMatrix();
     }
@@ -364,171 +440,33 @@ export class MyHeli extends CGFobject {
     drawLandingGear() {
         this.gearMaterial.apply();
         
-        // Left skid - rotated 90° to align with front/rear struts
+        // Landing skids
         this.scene.pushMatrix();
         this.scene.translate(-1.5, -2.2, 0);
-        this.scene.rotate(Math.PI/2, 1, 0, 0); // Rotated 90° to run front-to-back
-        this.scene.scale(0.1, 3, 0.1); // Longer length (3 instead of 2)
+        this.scene.rotate(Math.PI/2, 1, 0, 0);
+        this.scene.scale(0.1, 3, 0.1);
         this.landingSkid.display();
         this.scene.popMatrix();
         
-        // Right skid - rotated 90° to align with front/rear struts
         this.scene.pushMatrix();
         this.scene.translate(1.5, -2.2, 0);
-        this.scene.rotate(Math.PI/2, 1, 0, 0); // Rotated 90° to run front-to-back
-        this.scene.scale(0.1, 3, 0.1); // Longer length (3 instead of 2)
-        this.landingSkid.display();
-        this.scene.popMatrix();
-        
-        // 4 vertical support struts - completely perpendicular
-        // Left front strut
-        this.scene.pushMatrix();
-        this.scene.translate(-1.5, -1.7, 1);
-        this.scene.scale(0.1, 0.7, 0.1);
-        this.landingSkid.display();
-        this.scene.popMatrix();
-        
-        // Left rear strut
-        this.scene.pushMatrix();
-        this.scene.translate(-1.5, -1.7, -1);
-        this.scene.scale(0.1, 0.7, 0.1);
-        this.landingSkid.display();
-        this.scene.popMatrix();
-        
-        // Right front strut
-        this.scene.pushMatrix();
-        this.scene.translate(1.5, -1.7, 1);
-        this.scene.scale(0.1, 0.7, 0.1);
-        this.landingSkid.display();
-        this.scene.popMatrix();
-        
-        // Right rear strut
-        this.scene.pushMatrix();
-        this.scene.translate(1.5, -1.7, -1);
-        this.scene.scale(0.1, 0.7, 0.1);
-        this.landingSkid.display();
-        this.scene.popMatrix();
-    }
-    
-    drawBucket() {
-        // Cable
-        this.cableMaterial.apply();
-        this.scene.pushMatrix();
-        this.scene.translate(0, this.bucketHeight/2, 0);
-        this.scene.scale(0.03, -this.bucketHeight, 0.03);
-        this.cable.display();
-        this.scene.popMatrix();
-        
-        // Bucket hook/attachment
-        this.rotorMaterial.apply();
-        this.scene.pushMatrix();
-        this.scene.translate(0, this.bucketHeight + 0.8, 0);
-        this.scene.scale(0.1, 0.1, 0.1);
-        this.bucketBottom.display();
-        this.scene.popMatrix();
-        
-        // Bucket
-        this.bucketMaterial.apply();
-        this.scene.pushMatrix();
-        this.scene.translate(0, this.bucketHeight, 0);
-        
-        // Bucket body - more realistic shape
-        this.scene.pushMatrix();
-        this.scene.scale(1.2, 1.5, 1.2);
-        this.bucket.display();
-        this.scene.popMatrix();
-        
-        // Bucket bottom - rounded
-        this.scene.pushMatrix();
-        this.scene.translate(0, -0.7, 0);
-        this.scene.scale(1.2, 0.4, 1.2);
-        this.bucketBottom.display();
-        this.scene.popMatrix();
-        
-        // Bucket handles
-        this.rotorMaterial.apply();
-        for (let side of [-1, 1]) {
-            this.scene.pushMatrix();
-            this.scene.translate(side * 1.3, 0.5, 0);
-            this.scene.rotate(Math.PI/2, 0, 0, 1);
-            this.scene.scale(0.05, 0.3, 0.05);
-            this.cable.display();
-            this.scene.popMatrix();
-        }
-        
-        this.scene.popMatrix();
-    }
-    
-    drawDetails() {
-        // Cockpit windows on the main sphere
-        this.cockpitMaterial.apply();
-        
-        // Front windscreen
-        this.scene.pushMatrix();
-        this.scene.translate(0, 0.5, 2.3);
-        this.scene.rotate(-Math.PI/6, 1, 0, 0);
-        this.scene.scale(2, 0.02, 1.5);
-        this.rotorBlade.display();
-        this.scene.popMatrix();
-        
-        // Side windows (left)
-        this.scene.pushMatrix();
-        this.scene.translate(-2.2, 0.3, 0);
-        this.scene.rotate(Math.PI/2, 0, 1, 0);
-        this.scene.scale(2, 0.02, 1.5);
-        this.rotorBlade.display();
-        this.scene.popMatrix();
-        
-        // Side windows (right)
-        this.scene.pushMatrix();
-        this.scene.translate(2.2, 0.3, 0);
-        this.scene.rotate(-Math.PI/2, 0, 1, 0);
-        this.scene.scale(2, 0.02, 1.5);
-        this.rotorBlade.display();
-        this.scene.popMatrix();
-        
-        // Engine housing on top of sphere
-        this.bodyMaterial.apply();
-        this.scene.pushMatrix();
-        this.scene.translate(0, 2.2, -0.5);
-        this.scene.scale(1.5, 0.5, 1.8);
-        this.cockpit.display();
-        this.scene.popMatrix();
-        
-        // Landing lights
-        this.cockpitMaterial.apply();
-        for (let side of [-0.8, 0.8]) {
-            this.scene.pushMatrix();
-            this.scene.translate(side, -1.5, 2);
-            this.scene.scale(0.2, 0.2, 0.1);
-            this.cockpit.display();
-            this.scene.popMatrix();
-        }
-        
-        // Antenna on top
-        this.rotorMaterial.apply();
-        this.scene.pushMatrix();
-        this.scene.translate(0, 2.8, -1);
-        this.scene.scale(0.03, 0.8, 0.03);
-        this.cable.display();
-        this.scene.popMatrix();
-        
-        // Tail fin on the cylindrical tail
-        this.bodyMaterial.apply();
-        this.scene.pushMatrix();
-        this.scene.translate(0, 0.8, -6.5);
         this.scene.rotate(Math.PI/2, 1, 0, 0);
-        this.scene.scale(0.05, 1.5, 1.2);
-        this.rotorBlade.display();
+        this.scene.scale(0.1, 3, 0.1);
+        this.landingSkid.display();
         this.scene.popMatrix();
         
-        // Horizontal stabilizer
-        this.bodyMaterial.apply();
-        this.scene.pushMatrix();
-        this.scene.translate(0, -0.2, -7);
-        this.scene.rotate(Math.PI/2, 0, 0, 1);
-        this.scene.scale(0.05, 2, 0.8);
-        this.rotorBlade.display();
-        this.scene.popMatrix();
+        // Support struts
+        const strutPositions = [
+            [-1.5, -1.7, 1], [-1.5, -1.7, -1],
+            [1.5, -1.7, 1], [1.5, -1.7, -1]
+        ];
+        
+        for (let pos of strutPositions) {
+            this.scene.pushMatrix();
+            this.scene.translate(pos[0], pos[1], pos[2]);
+            this.scene.scale(0.1, 0.7, 0.1);
+            this.landingSkid.display();
+            this.scene.popMatrix();
+        }
     }
 }
