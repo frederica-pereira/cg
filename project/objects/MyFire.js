@@ -240,7 +240,7 @@ export class MyFire extends CGFobject {
     
     // Method to update fire intensity
     setIntensity(intensity) {
-        this.params.intensity = Math.max(0.1, Math.min(2.0, intensity));
+        this.params.intensity = Math.max(0.0, Math.min(2.0, intensity));
     }
     
     // Method to set fire position

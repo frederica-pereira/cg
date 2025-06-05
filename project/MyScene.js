@@ -180,10 +180,12 @@ export class MyScene extends CGFscene {
 
         // Se não está acelerando, aplicar travagem automática
         if (!accelerating) {
-            // Reduz a velocidade gradualmente
-            if (this.helicopter.speed > 0) {
-                this.helicopter.speed -= this.helicopter.acceleration * 0.5 * this.helicopter.speedFactor;
-                if (this.helicopter.speed < 0) this.helicopter.speed = 0;
+            // Reduz a velocidade gradualmente para zero (abranda para ambos os lados)
+            if (this.helicopter.speed !== 0) {
+                const sign = Math.sign(this.helicopter.speed);
+                this.helicopter.speed -= sign * this.helicopter.acceleration * 0.5 * this.helicopter.speedFactor;
+                // Se passou do zero, trava completamente
+                if (sign !== Math.sign(this.helicopter.speed)) this.helicopter.speed = 0;
                 // Atualiza o vetor velocidade
                 this.helicopter.velocity.x = Math.sin(this.helicopter.orientation) * this.helicopter.speed;
                 this.helicopter.velocity.z = Math.cos(this.helicopter.orientation) * this.helicopter.speed;
@@ -200,10 +202,33 @@ export class MyScene extends CGFscene {
             if (this.helicopter.state === "landed") this.helicopter.takeoff();
         }
         if (this.gui.isKeyPressed("KeyL") && !this.prevKeys["KeyL"]) {
-            this.helicopter.land();
+            if (this.helicopter && this.isOverLake() && this.helicopter.state === "flying" && this.helicopter.speed === 0) {
+                this.helicopter.startCollectingWater();
+            } else {
+                this.helicopter.land();
+            }
         }
         if (this.gui.isKeyPressed("KeyR") && !this.prevKeys["KeyR"]) {
             this.helicopter.reset();
+        }
+
+        // Subir com água (P)
+        if (this.gui.isKeyPressed("KeyP") && !this.prevKeys["KeyP"]) {
+            if (this.helicopter && this.helicopter.state === "waterCollected") {
+                this.helicopter.state = "takeoff";
+                this.helicopter.bucketDeployed = false;
+            }
+        }
+
+        // Largar água (O) - helicóptero sobre o incêndio
+        if (this.gui.isKeyPressed("KeyO") && !this.prevKeys["KeyO"]) {
+            if (this.helicopter && this.helicopter.hasWater && this.isOverFire()) {
+                this.helicopter.releaseWater();
+                // Apaga todos os fogos
+                for (let fire of this.fires) {
+                    fire.setIntensity(0); // Apaga o fogo
+                }
+            }
         }
 
         this.helicopter.setSpeedFactor(this.speedFactor);
@@ -211,7 +236,8 @@ export class MyScene extends CGFscene {
         // Atualiza o estado anterior das teclas
         this.prevKeys["KeyP"] = this.gui.isKeyPressed("KeyP");
         this.prevKeys["KeyL"] = this.gui.isKeyPressed("KeyL");
-        this.prevKeys["KeyR"] = this.gui.isKeyPressed("KeyR");
+        this.prevKeys["KeyP"] = this.gui.isKeyPressed("KeyP");
+        this.prevKeys["KeyO"] = this.gui.isKeyPressed("KeyO");
     }
   }
 
@@ -224,7 +250,6 @@ export class MyScene extends CGFscene {
     let deltaTime = 0.05; // valor default (50ms)
     if (this.lastUpdateTime > 0) {
       deltaTime = (t - this.lastUpdateTime) / 1000;
-      // Limita deltaTime para evitar saltos em pausas
       deltaTime = Math.min(deltaTime, 0.1);
     }
     this.lastUpdateTime = t;
@@ -232,8 +257,15 @@ export class MyScene extends CGFscene {
     // Update helicopter
     if (this.helicopter) {
       this.helicopter.update(deltaTime);
+
+      // LOG: Mostra no console se o balde está cheio e o estado do heli
+      if (this.helicopter.state === "waterCollected") {
+        console.log("MyScene: Balde cheio de água?", this.helicopter.hasWater);
+      }
     }
-    // console.log(this.helicopter.position)
+
+    console.log(this.isOverLake());
+    console.log(this.isOverFire());
   }
 
   setDefaultAppearance() {
@@ -370,5 +402,32 @@ export class MyScene extends CGFscene {
     }
 
     this.popMatrix();
+  }
+  
+  isOverLake() {
+    if (!this.lake || !this.helicopter) return false;
+    const lakePos = this.lake.params.position;
+    const dx = this.helicopter.position.x - lakePos.x;
+    const dz = this.helicopter.position.z - lakePos.z;
+    const dist = Math.sqrt(dx*dx + dz*dz);
+    return dist < this.lake.params.radius;
+  }
+
+  isOverFire() {
+    // Verifica se o helicóptero está sobre alguma floresta
+    if (!this.forests || !this.helicopter) return false;
+    for (let forest of this.forests) {
+        // Supondo que cada floresta tem uma posição central e um raio aproximado
+        // Ajusta estes valores conforme a tua implementação de MyForest
+        const forestPos = forest.position || { x: 0, z: 0 }; // ajusta se necessário
+        const forestRadius = forest.radius || 10; // ajusta se necessário
+        const dx = this.helicopter.position.x - forestPos.x;
+        const dz = this.helicopter.position.z - forestPos.z;
+        const dist = Math.sqrt(dx*dx + dz*dz);
+        if (dist < forestRadius + 2) { // tolerância
+            return true;
+        }
+    }
+    return false;
   }
 }

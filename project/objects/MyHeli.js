@@ -3,6 +3,7 @@ import { MySphere } from './MySphere.js';
 import { MyCylinder } from './MyCylinder.js';
 import { MyParallelepiped } from './MyParallelepiped.js';
 import { MyCone } from './MyCone.js';
+import { MyCircle } from './MyCircle.js';
 
 export class MyHeli extends CGFobject {
     constructor(scene, x = 0, y = 0, z = 0) {
@@ -40,9 +41,10 @@ export class MyHeli extends CGFobject {
         this.landingTarget = { x: 0, y: 0, z: 0 };
         
         // Bucket state
+        this.hasWater = false;
         this.bucketDeployed = false;
-        this.bucketHeight = -4;              // Altura do balde quando recolhido
-        this.deployedBucketHeight = -8;      // Altura do balde quando solto
+        this.bucketHeight = -4; // valor inicial para balde recolhido
+        this.deployedBucketHeight = -2.6; // valor para balde totalmente descido (ajusta conforme necessário)
         
         this.initComponents();
         this.initMaterials();
@@ -163,6 +165,8 @@ export class MyHeli extends CGFobject {
         if (this.state === 'landed') {
             this.state = 'takeoff';
             this.propellerSpeed = this.maxPropellerSpeed * 0.7; // Inicia as hélices
+            this.bucketDeployed = false; // <-- Garante que o balde está recolhido ao levantar voo
+            this.bucketHeight = -4;      // <-- Garante que o balde está recolhido ao levantar voo
             console.log("Takeoff iniciado");
         }
     }
@@ -190,6 +194,8 @@ export class MyHeli extends CGFobject {
         this.state = 'landed';
         this.propellerSpeed = 0;
         this.tilt = { x: 0, z: 0 };
+        this.bucketDeployed = false; // <-- recolhe o balde
+        this.bucketHeight = -4;      // <-- recolhe o balde
     }
 
     
@@ -235,6 +241,35 @@ export class MyHeli extends CGFobject {
                     console.log("Landing complete at y=1");
                 }
                 break;
+            case 'collectingWater':
+                // Desce o helicóptero até o balde tocar na água (y do lago + profundidade do balde)
+                const lakeY = 0.1; // altura da água (ajusta se necessário)
+                const bucketLength = 2; // comprimento do cabo do balde
+                this.bucketDeployed = true; // <-- garantir que o balde está sempre visível neste estado
+                if (this.position.y > lakeY + bucketLength) {
+                    this.position.y -= 4 * deltaTime;
+                } else {
+                    // Balde está dentro de água
+                    this.position.y = lakeY + bucketLength;
+                    this.hasWater = true;
+                    this.collectingWater = false;
+                    this.state = 'waterCollected';
+                    this.bucketDeployed = true;
+                    console.log("Balde cheio de água:", this.hasWater); // <-- TESTE AQUI
+                }
+                break;
+            case 'waterCollected':
+                this.bucketDeployed = true;
+                // Testar sempre que está neste estado
+                console.log("Estado: waterCollected | Balde cheio?", this.hasWater);
+                break;
+            case 'releasingWater':
+                // Anima a água a cair (podes desenhar um cone/cilindro azul temporário)
+                // Após animação, esvazia o balde e volta ao estado flying
+                this.hasWater = false;
+                this.releasingWater = false;
+                this.state = 'flying';
+                break;
         }
         
         // Suavizar inclinações
@@ -261,14 +296,15 @@ export class MyHeli extends CGFobject {
     }
     
     drawBasketAndRope() {
+
         const ropeLength = Math.abs(this.bucketHeight);
         const ropeThickness = 0.03;
         const ropeStartY = -2.0;
-        
+
         const basketHeight = 0.6;
         const basketRadius = 0.4;
         const basketY = this.bucketHeight - basketHeight/2;
-        
+
         // Draw the rope
         this.ropeMaterial.apply();
         this.scene.pushMatrix();
@@ -276,21 +312,48 @@ export class MyHeli extends CGFobject {
         this.scene.scale(ropeThickness, ropeLength, ropeThickness);
         this.rope.display();
         this.scene.popMatrix();
-        
+
         // Draw the basket
         this.basketMaterial.apply();
         this.scene.pushMatrix();
         this.scene.translate(0, basketY, 0);
+        // Adiciona esta linha para rodar o balde para a horizontal:
+        this.scene.rotate(Math.PI / 2, 1, 0, 0);
         this.scene.scale(basketRadius, basketHeight, basketRadius);
         this.basket.display();
         this.scene.popMatrix();
-        
+
         // Draw the basket bottom
         this.scene.pushMatrix();
         this.scene.translate(0, basketY - basketHeight/2, 0);
         this.scene.scale(basketRadius * 0.9, basketRadius * 0.3, basketRadius * 0.9);
         this.basketBottom.display();
         this.scene.popMatrix();
+
+        // --- Tampa azul se o balde estiver cheio ---
+        if (this.hasWater) {
+            // Material azul
+            if (!this.bucketLidMaterial) {
+                this.bucketLidMaterial = new CGFappearance(this.scene);
+                this.bucketLidMaterial.setAmbient(0.1, 0.1, 0.8, 1.0);
+                this.bucketLidMaterial.setDiffuse(0.2, 0.2, 1.0, 1.0);
+                this.bucketLidMaterial.setSpecular(0.5, 0.5, 1.0, 1.0);
+                this.bucketLidMaterial.setShininess(10.0);
+            }
+            this.bucketLidMaterial.apply();
+
+            // Tampa: círculo no topo do balde
+            if (!this.bucketLid) {
+                // Usa o teu círculo, ou cria um simples
+                this.bucketLid = new MyCircle(this.scene, 20);
+            }
+            this.scene.pushMatrix();
+            this.scene.translate(0, basketY + basketHeight/2, 0); // topo do balde
+            this.scene.scale(basketRadius, 1, basketRadius);
+            this.scene.rotate(-Math.PI/2, 1, 0, 0); // para ficar na horizontal
+            this.bucketLid.display();
+            this.scene.popMatrix();
+        }
     }
     
     display() {
@@ -452,6 +515,24 @@ export class MyHeli extends CGFobject {
             this.scene.scale(0.1, 0.7, 0.1);
             this.landingSkid.display();
             this.scene.popMatrix();
+        }
+    }
+    
+    startCollectingWater() {
+        if (this.state === 'flying' && !this.hasWater && !this.collectingWater) {
+            this.state = 'collectingWater';
+            this.collectingWater = true;
+            this.speed = 0;
+            this.velocity = { x: 0, y: 0, z: 0 };
+            this.bucketDeployed = true;
+            this.bucketHeight = -4; // <-- começa recolhido, desce normalmente
+        }
+    }
+
+    releaseWater() {
+        if (this.hasWater && !this.releasingWater) {
+            this.releasingWater = true;
+            this.state = 'releasingWater';
         }
     }
 }
